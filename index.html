@@ -1,0 +1,752 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>相平衡及其研究方法 · 单元系统相图</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* 布局:页头 + 8 个步骤;主画布(全宽);副画布 | 本步讲解(要点 + 推理链 + 试一试);控制;名词解释;原理与公式。 */
+:root{
+  --bg:#F1F1F5; --surface:#FFFFFF; --surface-2:#F5F5F9; --ink:#191A24; --muted:#5E6072; --line:#D8D9E3;
+  --accent:#4C3FB8; --accent-ink:#FFFFFF; --accent-soft:#E7E4FA;
+  --atom:#3B3D52; --pos:#E03131; --neg:#1C7ED6; --wave:#4C3FB8; --c1:#E8590C; --c2:#2B8A3E; --c3:#C2255C; --gap:#E03131;
+  --grid:rgba(25,26,36,.08); --tick:rgba(25,26,36,.45); --pill:rgba(255,255,255,.93); --canvas:#FBFBFD;
+  --f-ui:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",sans-serif;
+  --f-num:ui-monospace,"SF Mono","Cascadia Mono",Consolas,"Roboto Mono",Menlo,monospace;
+  --r:10px;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#0E0E14; --surface:#16161F; --surface-2:#1C1C27; --ink:#E6E6F0; --muted:#9A9CB2; --line:#2B2C3A;
+  --accent:#A89BFF; --accent-ink:#0E0E14; --accent-soft:#25213F;
+  --atom:#C9CBE0; --pos:#FF6B6B; --neg:#74C0FC; --wave:#A89BFF; --c1:#FFA94D; --c2:#69DB7C; --c3:#F783AC; --gap:#FF6B6B;
+  --grid:rgba(230,230,240,.07); --tick:rgba(230,230,240,.45); --pill:rgba(22,22,31,.93); --canvas:#12121A;
+  color-scheme:dark;
+}}
+:root[data-theme="dark"]{
+  --bg:#0E0E14; --surface:#16161F; --surface-2:#1C1C27; --ink:#E6E6F0; --muted:#9A9CB2; --line:#2B2C3A;
+  --accent:#A89BFF; --accent-ink:#0E0E14; --accent-soft:#25213F;
+  --atom:#C9CBE0; --pos:#FF6B6B; --neg:#74C0FC; --wave:#A89BFF; --c1:#FFA94D; --c2:#69DB7C; --c3:#F783AC; --gap:#FF6B6B;
+  --grid:rgba(230,230,240,.07); --tick:rgba(230,230,240,.45); --pill:rgba(22,22,31,.93); --canvas:#12121A;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{background:var(--bg);color:var(--ink);margin:0}
+body{font-family:var(--f-ui);font-size:15px;line-height:1.6}
+.wrap{max-width:1320px;margin:0 auto;padding-block:20px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:16px}
+header{display:flex;flex-direction:column;gap:10px}
+.eyebrow{font-size:12px;letter-spacing:.14em;color:var(--muted);margin:0 0 4px}
+h1{font-size:clamp(24px,3.2vw,34px);line-height:1.15;margin:0;font-weight:750}
+.lede{margin:6px 0 0;color:var(--muted);max-width:86ch}
+.tabs{display:flex;flex-wrap:wrap;gap:8px}
+.tab{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:8px;padding:7px 12px 6px;cursor:pointer;display:flex;flex-direction:column;align-items:flex-start;line-height:1.25}
+.tab small{font-size:11.5px;color:var(--muted)}
+.tab:hover{border-color:var(--accent)}
+.tab[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent)}
+button:focus-visible,input:focus-visible,summary:focus-visible,canvas:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;min-width:0;display:flex;flex-direction:column}
+.panel-head{display:flex;justify-content:space-between;align-items:baseline;gap:6px 12px;padding:10px 14px 8px;flex-wrap:wrap}
+.panel-head b{font-size:14px;font-weight:650}
+.panel-head span{font-size:12px;color:var(--muted)}
+.cv{position:relative;width:100%;background:var(--canvas)}
+.cv canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#aBox{aspect-ratio:2.5/1;min-height:240px}
+#bBox{aspect-ratio:1.3/1}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:16px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px 16px;min-width:0;display:flex;flex-direction:column;gap:10px}
+.card h2{font-size:13px;margin:0;color:var(--muted);font-weight:600;letter-spacing:.06em}
+.lesson h3{margin:0;font-size:17px}
+.lesson p{margin:0;font-size:14.5px}
+.lesson ul,.lesson ol{margin:0;padding-left:20px;font-size:14px}
+.lesson li+li{margin-top:3px}
+.chain{border-left:3px solid var(--accent);padding:6px 0 6px 12px;display:flex;flex-direction:column;gap:6px;font-size:14px}
+.chain .q{font-family:"Times New Roman",Times,serif;font-size:16px;background:var(--surface-2);border:1px solid var(--line);border-radius:6px;padding:4px 8px;overflow-x:auto;white-space:nowrap}
+.chain .q small{font-family:var(--f-ui);font-size:12px;color:var(--muted);margin-left:8px}
+.try{background:var(--accent-soft);border-radius:8px;padding:8px 12px;font-size:14px}
+.try b{color:var(--accent)}
+.ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px 20px;align-items:end}
+.field{display:grid;grid-template-columns:1fr auto;gap:2px 8px;align-items:center}
+.field label{font-size:13.5px}
+.field output{font-family:var(--f-num);font-size:13px;font-weight:600}
+.field input[type=range]{grid-column:1/-1;width:100%;accent-color:var(--accent);margin:0}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.btn{font:inherit;font-size:14px;border-radius:8px;padding:7px 12px;border:1px solid var(--line);background:var(--surface-2);color:var(--ink);cursor:pointer}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.read{font-family:var(--f-num);font-size:13.5px;background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:8px 12px;white-space:pre-wrap}
+.term{border-bottom:1.5px dotted var(--accent);cursor:help}
+.tip{position:fixed;z-index:50;max-width:min(340px,calc(100vw - 24px));background:var(--surface);color:var(--ink);border:1px solid var(--accent);border-radius:8px;padding:9px 11px;font-size:13.5px;line-height:1.55;box-shadow:0 6px 24px rgba(0,0,0,.18)}
+.tip b{color:var(--accent)}
+.gloss{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+.gloss div{border:1px solid var(--line);border-radius:8px;padding:9px 12px;background:var(--surface-2);font-size:13.5px}
+.gloss div b{display:block;color:var(--accent);margin-bottom:2px}
+details.theory{background:var(--surface);border:1px solid var(--line);border-radius:var(--r)}
+details.theory>summary{cursor:pointer;padding:14px 16px;font-weight:650;list-style:none;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+details.theory>summary::-webkit-details-marker{display:none}
+details.theory>summary::before{content:"";width:8px;height:8px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(-45deg);transition:transform .15s}
+details.theory[open]>summary::before{transform:rotate(45deg)}
+details.theory>summary span{font-weight:400;color:var(--muted);font-size:13px}
+.tb{padding:0 16px 20px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 32px}
+.tb h3{font-size:15px;margin:0 0 6px}
+.tb p{margin:0 0 8px}
+.eq{font-family:"Times New Roman",Times,serif;font-size:17px;background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin:6px 0 10px;overflow-x:auto;white-space:nowrap}
+@media (max-width:900px){.pair,.tb{grid-template-columns:minmax(0,1fr)} #aBox{aspect-ratio:1.6/1} .tab{flex:1 1 calc(50% - 8px)}}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header>
+    <div>
+      <p class="eyebrow">材料科学基础 · 张联盟(武汉理工)第 6 章 相平衡和相图 · 6.1 相平衡及其研究方法 · 6.2 单元系统 · 交互演示</p>
+      <h1>相图:材料工作者的航海图</h1>
+      <p class="lede">相图告诉我们:在一定温度、压力和组成下,系统<b>最终</b>会处于什么状态——有几个相、各是什么、各有多少。本页从最基本的概念(系统、相、独立组元、自由度)和相律讲起,再看相图是怎样用实验一点一点测出来的,最后读懂单元系统相图,并用它解决 SiO₂ 硅砖、C₂S 水泥熟料、ZrO₂ 增韧陶瓷、人造金刚石等实际问题。</p>
+    </div>
+    <div class="tabs" role="group" aria-label="步骤" id="tabs"></div>
+  </header>
+
+  <section class="panel">
+    <div class="panel-head"><b id="aTitle"></b><span id="aSub"></span></div>
+    <div class="cv" id="aBox"><canvas id="cvA"></canvas></div>
+  </section>
+
+  <section class="pair">
+    <div class="panel">
+      <div class="panel-head"><b id="bTitle"></b><span id="bSub"></span></div>
+      <div class="cv" id="bBox"><canvas id="cvB"></canvas></div>
+    </div>
+    <div class="card lesson" id="lesson"></div>
+  </section>
+
+  <section class="card">
+    <h2>控制</h2>
+    <div class="ctl" id="ctl"></div>
+    <div class="btns" id="btns"></div>
+    <div class="read" id="read" hidden></div>
+  </section>
+
+  <section class="card">
+    <h2>名词解释(正文里带虚线下划线的词可以点开)</h2>
+    <div class="gloss" id="gloss"></div>
+  </section>
+
+  <details class="theory">
+    <summary>本页要点汇总<span>相律 · 研究方法 · 单元相图规则 · 克拉佩龙方程 · 多晶转变 · 专业相图</span></summary>
+    <div class="tb">
+      <section><h3>相律</h3><div class="eq">F = C − P + n;一般 n = 2:F = C − P + 2;凝聚系统 n = 1:F = C − P + 1
+独立组元数 = 物质数 − 独立化学平衡关系式数 − 独立浓度关系数
+单元系统 F = 3 − P:最多三相共存,三相点 F = 0</div></section>
+      <section><h3>研究方法</h3><div class="eq">动态法:加热/步冷曲线、差热分析(DTA)、热膨胀曲线、电导(电阻)法
+静态法:淬冷法(高温平衡 → 急冷保存 → 显微镜/X 射线物相分析)</div></section>
+      <section><h3>单元相图规则</h3><div class="eq">升华线与蒸发线交点 = 熔点;两种晶型升华线交点 = 多晶转变点;同温度下蒸气压低的相较稳定
+克拉佩龙–克劳修斯:dp/dT = ΔH/(TΔV),(dp/dT)熔 > (dp/dT)升 > (dp/dT)蒸
+可逆(双向)转变:转变温度低于两晶型熔点;不可逆(单向):转变温度高于两晶型熔点</div></section>
+    </div>
+  </details>
+</div>
+
+<script>
+(() => {
+'use strict';
+const $ = id => document.getElementById(id);
+const TAU = Math.PI * 2, PI = Math.PI;
+const GL = {
+  '系统': '选择的研究对象;系统以外的一切物质都称为环境。系统是人们根据实际研究情况而确定的。',
+  '凝聚系统': '没有气相,或虽有气相但其影响可忽略不计的系统;合金和多数硅酸盐系统属于凝聚系统。',
+  '相': '系统中具有相同物理与化学性质的完全均匀部分的总和。相与相之间有界面,可用机械方法分离,越过界面性质突变。',
+  '相数': 'P,系统中所含相的数目。',
+  '组元': '系统中每一个能单独分离出来并能独立存在的化学纯物质。',
+  '独立组元': '足以表示形成平衡系统中各相组成所需要的最少数目的物质,其数目叫独立组元数 C。',
+  '自由度': '在一定范围内可以任意改变而不引起旧相消失或新相产生的独立变量(温度、压力、组成等),其数目为 F。',
+  '相律': '吉布斯于 1876 年导出:F = C − P + n,n 为外界影响因素数。',
+  '三相点': '单元系统中三相平衡共存的点,F = 0,温度与压力都固定。',
+  '步冷曲线': '把熔融体系均匀冷却,记录温度随时间变化的曲线;相变放热使曲线出现转折或平台。',
+  '差热分析': 'DTA,用差热电偶测试样与中性参比物(如煅烧过的 Al₂O₃)之间的温差,灵敏地探测吸热、放热效应。',
+  '淬冷法': '静态法。试样在预定温度长时间保温达到平衡后迅速投入水(油、汞)浴中急冷,在室温下研究高温平衡状态。',
+  '介稳态': '热力学上不稳定、但由于转变速度极慢而能长期存在的状态,如玻璃、β-C₂S、四方 ZrO₂、硅砖中的鳞石英。',
+  '介稳相': '在稳定存在范围之外仍保持原有状态的相(过热晶体、过冷晶体、过冷液体);能量较高,有自发转变为稳定相的趋势,且转变不可逆。',
+  '多晶转变': '同一物质不同晶型之间的转变,也叫同质多晶转变。',
+  '可逆转变': '双向转变:低温型加热到转变温度变为高温型,冷却又变回;转变温度低于两晶型的熔点。',
+  '不可逆转变': '单向转变:介稳晶型只能向稳定晶型转变而不能反向;转变温度高于两晶型的熔点(实际达不到)。',
+  '阶段转变定律': '介稳态向稳定态转变时,往往先依次经过中间的介稳状态,最后才变为稳定状态。',
+  '克拉佩龙方程': '克拉佩龙–克劳修斯方程 dp/dT = ΔH/(TΔV),适用于单元系统任何两相平衡。',
+  '水型物质': '熔化时体积收缩、熔点随压力升高而降低的物质:冰、铋、镓、锗、三氯化铁等。',
+  '硫型物质': '熔化时体积膨胀、熔点随压力升高而升高的物质,大多数物质属于此类。',
+  '一级变体间的转变': 'SiO₂ 不同系列(石英、鳞石英、方石英、熔体)之间的重建性转变,需破坏原有结构,速度非常缓慢,常需矿化剂。',
+  '二级变体间的转变': '同系列 α、β、γ 形态之间的位移性转变(高低温型转变),只有键角变化,速度快、可逆,在全部晶体内同时发生。',
+  '矿化剂': '能加速重建性转变的少量添加物,如制硅砖时加入的 CaO、铁的氧化物,在 1000 ℃ 左右产生少量液相促进鳞石英化。',
+  '部分稳定氧化锆': 'PSZ,立方 ZrO₂ 基体中析出细小四方相;受力时裂纹尖端的四方相转变为单斜相,体积膨胀产生压应力而增韧。'
+};
+$('gloss').innerHTML = Object.entries(GL).map(([k, v]) => `<div><b>${k}</b>${v}</div>`).join('');
+const tip = document.createElement('div'); tip.className = 'tip'; tip.hidden = true; document.body.appendChild(tip);
+let tipFor = null;
+function showTip(el) { const t = el.dataset.t; tip.innerHTML = `<b>${t}</b><br>${GL[t] || ''}`; tip.hidden = false; const r = el.getBoundingClientRect(); const tw = tip.offsetWidth, th = tip.offsetHeight; let x = Math.min(window.innerWidth - tw - 12, Math.max(12, r.left)); let y = r.bottom + 6; if (y + th > window.innerHeight - 8) y = r.top - th - 6; tip.style.left = x + 'px'; tip.style.top = y + 'px'; tipFor = el; }
+document.addEventListener('mouseover', e => { const el = e.target.closest('.term'); if (el) showTip(el); });
+document.addEventListener('mouseout', e => { const el = e.target.closest('.term'); if (el && tipFor === el) { tip.hidden = true; tipFor = null; } });
+document.addEventListener('click', e => { const el = e.target.closest('.term'); if (el) { if (tipFor === el && !tip.hidden) { tip.hidden = true; tipFor = null; } else showTip(el); } else if (!e.target.closest('.tip')) { tip.hidden = true; tipFor = null; } });
+
+const T = (w, l) => `<span class="term" data-t="${w}">${l || w}</span>`;
+/* ================= 画布工具 ================= */
+let C = {};
+const VARS = ['bg','surface','surface-2','ink','muted','line','accent','atom','pos','neg','wave','c1','c2','c3','gap','grid','tick','pill','canvas','f-ui','f-num'];
+function readColors() { const cs = getComputedStyle(document.documentElement); VARS.forEach(v => C[v] = cs.getPropertyValue('--' + v).trim()); }
+const cvs = {}; let dpr = 1;
+function setup(id) { const c = $(id); cvs[id] = { c, g: c.getContext('2d'), w: 0, h: 0 }; new ResizeObserver(() => { const r = c.getBoundingClientRect(); dpr = Math.min(devicePixelRatio || 1, 2); Object.assign(cvs[id], { w: r.width, h: r.height }); c.width = Math.round(r.width * dpr); c.height = Math.round(r.height * dpr); }).observe(c.parentElement); }
+['cvA', 'cvB'].forEach(setup);
+function begin(id) { const o = cvs[id]; o.g.setTransform(dpr, 0, 0, dpr, 0, 0); o.g.clearRect(0, 0, o.w, o.h); return o; }
+function arrow(g, x1, y1, x2, y2, col, lw = 2.2) {
+  const L = Math.hypot(x2 - x1, y2 - y1); if (L < 3) return;
+  const a = Math.atan2(y2 - y1, x2 - x1), hs = Math.min(9, L * .45);
+  g.strokeStyle = col; g.fillStyle = col; g.lineWidth = lw;
+  g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2 - Math.cos(a) * hs * .8, y2 - Math.sin(a) * hs * .8); g.stroke();
+  g.beginPath(); g.moveTo(x2, y2); g.lineTo(x2 - Math.cos(a - .45) * hs, y2 - Math.sin(a - .45) * hs); g.lineTo(x2 - Math.cos(a + .45) * hs, y2 - Math.sin(a + .45) * hs); g.closePath(); g.fill();
+}
+function pill(g, txt, x, y, col, align = 'center', size = 12) {
+  g.font = `600 ${size}px ${C['f-ui']}`; const tw = g.measureText(txt).width + 10, h = size + 7;
+  const x0 = align === 'center' ? x - tw / 2 : align === 'right' ? x - tw : x;
+  g.fillStyle = C.pill; g.beginPath(); g.roundRect ? g.roundRect(x0, y - h / 2, tw, h, 4) : g.rect(x0, y - h / 2, tw, h); g.fill();
+  g.fillStyle = col; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(txt, x0 + 5, y + .5);
+}
+function txt(g, s, x, y, col, size = 12, align = 'center', base = 'middle', weight = 500) { g.font = `${weight} ${size}px ${C['f-ui']}`; g.fillStyle = col; g.textAlign = align; g.textBaseline = base; g.fillText(s, x, y); }
+function niceStep(raw) { const p = Math.pow(10, Math.floor(Math.log10(raw))); const f = raw / p; return (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * p; }
+// 通用坐标系
+function axes(g, W, H, o) {
+  const { x0, x1, y0, y1, L = 46, R = 14, T = 14, B = 30, xl = '', yl = '', xt = null } = o;
+  const pw = W - L - R, ph = H - T - B, X = x => L + (x - x0) / (x1 - x0) * pw, Y = y => T + ph - (y - y0) / (y1 - y0) * ph;
+  g.strokeStyle = C.grid; g.lineWidth = 1; g.font = `10.5px ${C['f-num']}`; g.fillStyle = C.muted;
+  const ys = niceStep((y1 - y0) / 5); g.textAlign = 'right'; g.textBaseline = 'middle';
+  for (let y = Math.ceil(y0 / ys) * ys; y <= y1 + 1e-9; y += ys) { g.beginPath(); g.moveTo(L, Y(y)); g.lineTo(L + pw, Y(y)); g.stroke(); g.fillText(+y.toFixed(2) + '', L - 5, Y(y)); }
+  g.textAlign = 'center'; g.textBaseline = 'top';
+  if (xt) xt.forEach(([v, s]) => { g.beginPath(); g.moveTo(X(v), T); g.lineTo(X(v), T + ph); g.stroke(); g.fillText(s, X(v), T + ph + 5); });
+  else { const xs = niceStep((x1 - x0) / 6); for (let x = Math.ceil(x0 / xs) * xs; x <= x1 + 1e-9; x += xs) { g.beginPath(); g.moveTo(X(x), T); g.lineTo(X(x), T + ph); g.stroke(); g.fillText(+x.toFixed(2) + '', X(x), T + ph + 5); } }
+  g.strokeStyle = C.tick; g.beginPath(); g.moveTo(L, T); g.lineTo(L, T + ph); g.lineTo(L + pw, T + ph); g.stroke();
+  g.fillStyle = C.muted; g.font = `11px ${C['f-ui']}`; g.textAlign = 'left'; g.textBaseline = 'top'; g.fillText(yl, L + 5, T + 2);
+  g.textAlign = 'right'; g.textBaseline = 'bottom'; g.fillText(xl, L + pw - 4, T + ph - 3);
+  return { X, Y, L, T, pw, ph };
+}
+function curve(g, fn, a, b, X, Y, col, lw = 2, dash = [], n = 300) { g.strokeStyle = col; g.lineWidth = lw; g.setLineDash(dash); g.beginPath(); for (let i = 0; i <= n; i++) { const x = a + (b - a) * i / n, y = fn(x); i ? g.lineTo(X(x), Y(y)) : g.moveTo(X(x), Y(y)); } g.stroke(); g.setLineDash([]); }
+
+
+const P = { t: 0, ex1: 0, cx1: 0, wT: 25, wP: 5.006, Cr: 1, Pr: 1, nr: 2, cm3: 1, x3: 0.3, dta4: 0, md4: 0, sh5: 0, Tm6: 0, md6: 0, uT: 1.1, ulp: 3, ty8: 0, dP8: 100, ty9: 0, md10: 0, sp10: 0, md11: 0, md12: 0, md13: 0 };
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t, ease = x => x * x * (3 - 2 * x);
+function hexRGB(s) { if (s.startsWith('#')) { const h = s.slice(1); return [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16)); } const m = s.match(/\d+/g); return m ? m.slice(0, 3).map(Number) : [128, 128, 128]; }
+function sphere(g, x, y, r, col, alpha = 1, label, ls) { const [R, G, B] = hexRGB(col), gr = g.createRadialGradient(x - r * 0.35, y - r * 0.35, r * 0.1, x, y, r); gr.addColorStop(0, `rgba(${Math.min(255, R + 110)},${Math.min(255, G + 110)},${Math.min(255, B + 110)},${alpha})`); gr.addColorStop(1, `rgba(${R * 0.6 | 0},${G * 0.6 | 0},${B * 0.6 | 0},${alpha})`); g.fillStyle = gr; g.beginPath(); g.arc(x, y, Math.max(1, r), 0, TAU); g.fill(); if (label) txt(g, label, x, y, '#fff', ls || Math.max(9, r * 0.75), 'center', 'middle', 700); }
+function hline(g, ax, y, col, dash) { g.strokeStyle = col; g.lineWidth = 1.4; if (dash) g.setLineDash(dash); g.beginPath(); g.moveTo(ax.L, ax.Y(y)); g.lineTo(ax.L + ax.pw, ax.Y(y)); g.stroke(); g.setLineDash([]); }
+function vline(g, ax, x, col, dash) { g.strokeStyle = col; g.lineWidth = 1.4; if (dash) g.setLineDash(dash); g.beginPath(); g.moveTo(ax.X(x), ax.T); g.lineTo(ax.X(x), ax.T + ax.ph); g.stroke(); g.setLineDash([]); }
+function dot(g, x, y, r, col) { g.fillStyle = col; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); }
+function poly(g, pts, col, a = 0.15) { g.fillStyle = col; g.globalAlpha = a; g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.fill(); g.globalAlpha = 1; }
+const STEPS = [];
+let AXA = null; // 当前 A 画布坐标(用于拖动)
+
+// ① 基本概念
+const EX1 = [
+  ['空气(O₂、N₂、H₂O、CO₂ 等多种气体)', 1, '不论多少种气体,只要不是高压,都能以分子形式任意比例均匀混合,只有一个气相。'],
+  ['冰水混合物(水中漂着许多冰块)', 2, '所有冰块的总和是一个固相,与物质的数量和是否连续无关;再加液态水一相。'],
+  ['乙醇 + 水(任意比例)', 1, '分子级完全互溶,各部分性质相同,虽然含两种物质,只有一个液相。'],
+  ['油 + 水', 2, '不互溶而分层,有明显界面,各自保持原有性质,是二相系统。'],
+  ['30 ℃ 时 40% 酚 + 60% 水', 2, '超过了相互溶解度,分成两个液相:含酚 9% 的水溶液和含酚 70% 的酚溶液。'],
+  ['水泥生料(石灰石 + 粘土 + 铁粉粉磨)', 3, '机械混合物不论磨得多细也达不到微观均匀,有几种物质就有几个相(这里至少 3 相)。'],
+  ['低共熔混合物(从液相同时析出 A、B 晶体)', 2, '低共熔物是几种晶体的机械混合物,析出几种晶体就有几个相。'],
+  ['连续固溶体(如 MgO–NiO)', 1, '各物质的质点在晶格上随机均匀分布,符合相的均匀性要求,是一个相。'],
+  ['α 石英与 β 石英共存', 2, '同质多晶:化学组成相同但结构和性质不同,有几种变体就有几个相。'],
+  ['NaCl 水溶液', 1, '虽含 NaCl 和水两种物质,仍是一个液相。']];
+const CX1 = [
+  ['砂糖 + 砂子', 2, 0, 0, '不发生反应:独立组元数 = 物质数 = 2'],
+  ['盐水(NaCl + H₂O)', 2, 0, 0, 'Na⁺、Cl⁻、H⁺、OH⁻ 不能独立存在,不算物质;物质数 2,无反应,C = 2'],
+  ['CaCO₃(s) ⇌ CaO(s) + CO₂(g)', 3, 1, 0, '三种物质、一个独立化学平衡:C = 3 − 1 = 2,习惯上称二元系统'],
+  ['NH₄Cl(s) ⇌ NH₃(g) + HCl(g)', 3, 1, 1, '一个化学平衡,且同一气相中 n(NH₃) : n(HCl) = 1 : 1:C = 3 − 1 − 1 = 1'],
+  ['CaO–2CaO·SiO₂–12CaO·7Al₂O₃(研究高钙区)', 3, 0, 0, '研究复杂系统的局部时,可以把较复杂的化合物作为独立组元']];
+STEPS.push({
+  tab: ['① 基本概念', '系统 · 相 · 独立组元 · 自由度'],
+  aT: '数一数有几个相', aS: '选择不同的例子;颜色相同的部分属于同一个相',
+  bT: '独立组元数怎么算', bS: '独立组元数 = 物质数 − 独立化学平衡关系式数 − 独立浓度关系数',
+  ctl: [['ex1', '数相数的例子', 0, EX1.length - 1, 1, v => EX1[v][0]], ['cx1', '独立组元的例子', 0, CX1.length - 1, 1, v => CX1[v][0]]],
+  lesson: () => { const e = EX1[P.ex1]; return `<h3>① 相平衡的基本概念</h3>
+<p>多相系统中,当每一相的生成速度与消失速度相等、宏观上没有物质在相间传递、各相数量不随时间变化时,系统达到<b>相平衡</b>——这是一种动态平衡。把平衡状态随温度、压力、组成的变化画成几何图形,就是<b>相图</b>(平衡状态图)。</p>
+<div class="chain"><div><b>${T('系统')}</b>:选择的研究对象。在硅碳棒炉中烧 PZT 压电陶瓷,PZT 是系统,炉壁、垫板和气氛是环境;若研究 PZT 与气氛的关系,则二者都是系统。外界条件不变时各种性质不随时间改变,系统处于平衡态。${T('凝聚系统')}:无气相或气相可忽略。</div>
+<div><b>${T('相')}</b>:具有相同物理与化学性质的完全均匀部分的总和(微观尺度的均匀)。一个相不一定只含一种物质;一种物质可以有几个相。<b>气相</b>只有一个;<b>液相</b>完全互溶为一相,分层则多相;<b>固相</b>:机械混合物有几种物质就有几相,生成一个新化合物就多一个新相,固溶体是一相,同质多晶有几种变体就有几相。</div>
+<div><b>${T('独立组元')}</b>:${T('组元')}是能单独分离并独立存在的化学纯物质;独立组元数 C 是表示各相组成所需的最少物质数。按 C 分为单元、二元、三元系统……</div>
+<div><b>${T('自由度')}</b>:在一定范围内可任意改变而不引起旧相消失或新相产生的独立变量(组成、温度、压力)数 F。F = 0 无变量,F = 1 单变量,F = 2 双变量系统。</div>
+<div><b>外界影响因素</b>:温度、压力、电场、磁场、重力场等,数目记为 n。一般只考虑温度和压力,n = 2;凝聚系统压力影响可忽略,n = 1(但很高温度或加压研究时压力不可忽略)。</div></div>
+<p><b>当前例子</b>:${e[0]} → <b>P = ${e[1]}</b>。${e[2]}</p>`; },
+  drawA(o) {
+    const g = o.g, W = o.w, H = o.h, k = P.ex1, cx = W / 2, cy = H / 2 + 10, bw = Math.min(W * 0.5, 320), bh = H * 0.7, x0 = cx - bw / 2, y0 = cy - bh / 2, r = (q => () => ((q = (q * 1664525 + 1013904223) >>> 0) / 4294967296))(7 + k);
+    g.strokeStyle = C.ink; g.lineWidth = 2; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x0, y0 + bh); g.lineTo(x0 + bw, y0 + bh); g.lineTo(x0 + bw, y0); g.stroke();
+    const blue = '#1C7ED6', gold = '#E67700', grn = '#2B8A3E', red = '#E03131', pur = '#7048E8';
+    const fill = (y1, y2, c, a = .35) => { g.fillStyle = c; g.globalAlpha = a; g.fillRect(x0 + 2, y0 + y1 * bh, bw - 4, (y2 - y1) * bh); g.globalAlpha = 1; };
+    if (k === 0) { for (let i = 0; i < 60; i++) dot(g, x0 + 8 + r() * (bw - 16), y0 + 8 + r() * (bh - 16) + Math.sin(P.t * 2 + i) * 3, 3, [blue, red, grn, gold][i % 4]); txt(g, '四种分子,都在同一个气相中', cx, y0 - 12, C.ink, 13, 'center', 'bottom', 700); }
+    else if (k === 1) { fill(0.2, 1, blue); for (let i = 0; i < 7; i++) { const x = x0 + 20 + r() * (bw - 60), y = y0 + bh * 0.2 + r() * bh * 0.6; g.fillStyle = '#A5D8FF'; g.strokeStyle = blue; g.fillRect(x, y + Math.sin(P.t + i) * 2, 26, 20); g.strokeRect(x, y + Math.sin(P.t + i) * 2, 26, 20); } txt(g, '冰块(全部算一个固相) + 液态水', cx, y0 - 12, C.ink, 13, 'center', 'bottom', 700); }
+    else if (k === 2) { fill(0.15, 1, pur); for (let i = 0; i < 50; i++) dot(g, x0 + 8 + r() * (bw - 16), y0 + bh * 0.18 + r() * bh * 0.78, 2.5, i % 2 ? blue : red); txt(g, '两种分子均匀混合:一个液相', cx, y0 - 12, C.ink, 13, 'center', 'bottom', 700); }
+    else if (k === 3 || k === 4) { fill(0.15, 0.5, gold, .4); fill(0.5, 1, blue); txt(g, k === 3 ? '油' : '含酚 70%', cx, y0 + bh * 0.32, C.ink, 14, 'center', 'middle', 700); txt(g, k === 3 ? '水' : '含酚 9%', cx, y0 + bh * 0.75, C.ink, 14, 'center', 'middle', 700); g.strokeStyle = C.ink; g.setLineDash([5, 3]); g.beginPath(); g.moveTo(x0, y0 + bh * 0.5); g.lineTo(x0 + bw, y0 + bh * 0.5); g.stroke(); g.setLineDash([]); txt(g, '界面', x0 + bw + 6, y0 + bh * 0.5, C.muted, 12, 'left', 'middle'); }
+    else if (k === 5) { for (let i = 0; i < 90; i++) { const c = [gold, '#A0522D', '#495057'][i % 3]; g.fillStyle = c; g.fillRect(x0 + 6 + r() * (bw - 16), y0 + bh * 0.35 + r() * bh * 0.6, 7, 7); } txt(g, '石灰石 / 粘土 / 铁粉:仍各自成相', cx, y0 - 12, C.ink, 13, 'center', 'bottom', 700); }
+    else if (k === 6) { for (let i = 0; i < 14; i++) for (let j = 0; j < 8; j++) { const c = (i * 7 + j * 3 + (r() > 0.6 ? 1 : 0)) % 2 ? blue : red; g.fillStyle = c; g.globalAlpha = .7; g.fillRect(x0 + 8 + i * (bw - 16) / 14, y0 + bh * 0.3 + j * bh * 0.08, (bw - 16) / 14 - 2, bh * 0.08 - 2); } g.globalAlpha = 1; txt(g, 'A 晶体 + B 晶体交错:两相', cx, y0 - 12, C.ink, 13, 'center', 'bottom', 700); }
+    else if (k === 7) { for (let i = 0; i < 10; i++) for (let j = 0; j < 7; j++) sphere(g, x0 + 18 + i * (bw - 36) / 9, y0 + bh * 0.2 + j * bh * 0.12, 8, r() < 0.5 ? grn : pur, 1); txt(g, '两种离子随机占据同一套晶格:一相', cx, y0 - 12, C.ink, 13, 'center', 'bottom', 700); }
+    else if (k === 8) { for (let i = 0; i < 6; i++) { const x = x0 + 14 + (i % 3) * (bw - 28) / 3, y = y0 + bh * 0.25 + (i / 3 | 0) * bh * 0.35; g.fillStyle = i % 2 ? '#FFD8A8' : '#D0EBFF'; g.strokeStyle = C.ink; g.beginPath(); for (let q = 0; q < 6; q++) { const a = q * PI / 3 + (i % 2 ? 0.3 : 0); g.lineTo(x + 40 + 30 * Math.cos(a), y + 40 + 30 * Math.sin(a)); } g.closePath(); g.fill(); g.stroke(); txt(g, i % 2 ? 'α' : 'β', x + 40, y + 40, C.ink, 14, 'center', 'middle', 700); } }
+    else { fill(0.15, 1, blue); for (let i = 0; i < 40; i++) dot(g, x0 + 8 + r() * (bw - 16), y0 + bh * 0.18 + r() * bh * 0.78, 2.5, i % 2 ? '#fff' : gold); txt(g, 'Na⁺、Cl⁻ 均匀分散在水中:一个液相', cx, y0 - 12, C.ink, 13, 'center', 'bottom', 700); }
+    pill(g, `P = ${EX1[k][1]}`, x0 + bw + 50, y0 + 20, C.gap);
+  },
+  drawB(o) {
+    const g = o.g, W = o.w, H = o.h, c = CX1[P.cx1];
+    txt(g, c[0], W / 2, H * 0.14, C.ink, 15, 'center', 'middle', 700);
+    const items = [['物质数', c[1], C.accent], ['− 化学平衡', c[2], C.gap], ['− 浓度关系', c[3], '#E67700'], ['= 独立组元数 C', c[1] - c[2] - c[3], C.c2]], bw = W / 5;
+    items.forEach(([l, v, col], i) => { const x = W * 0.12 + i * bw * 1.05, base = H * 0.78, h = v * H * 0.14; g.fillStyle = col; g.globalAlpha = .55; g.fillRect(x, base - h, bw * 0.8, h); g.globalAlpha = 1; txt(g, String(v), x + bw * 0.4, base - h - 4, col, 16, 'center', 'bottom', 700); txt(g, l, x + bw * 0.4, base + 6, C.ink, 11.5, 'center', 'top', 700); });
+    txt(g, c[4], W / 2, H * 0.97, C.muted, 11.5, 'center', 'bottom');
+  }
+});
+
+// ② 相律(水的相图)
+const water = { pT: 273.16, pp: 611.657, Hv: 43300, Hs: 51000, R: 8.314 };
+const wVap = Tc => water.pp * Math.exp(-water.Hv / water.R * (1 / (Tc + 273.15) - 1 / water.pT));
+const wSub = Tc => water.pp * Math.exp(-water.Hs / water.R * (1 / (Tc + 273.15) - 1 / water.pT));
+const wMeltT = p => 0.0099 - 7.4e-8 * (p - water.pp); // ℃
+function wPhase(Tc, p) { const Tm = wMeltT(p); if (Tc < Tm) return p > wSub(Tc) ? '冰' : '水蒸气'; return p > wVap(Tc) ? '水' : '水蒸气'; }
+function wState(Tc, p) { const tol = 0.04; const lv = Math.abs(Math.log10(p) - Math.log10(wVap(Tc))) < tol && Tc > -0.5, sv = Math.abs(Math.log10(p) - Math.log10(wSub(Tc))) < tol && Tc < 0.5, sl = Math.abs(Tc - wMeltT(p)) < 0.6 && p > water.pp; const near3 = Math.abs(Tc) < 1.2 && Math.abs(Math.log10(p / water.pp)) < 0.06; if (near3) return ['冰 + 水 + 水蒸气', 3]; if (lv) return ['水 + 水蒸气', 2]; if (sv) return ['冰 + 水蒸气', 2]; if (sl) return ['冰 + 水', 2]; return [wPhase(Tc, p), 1]; }
+STEPS.push({
+  tab: ['② 相律', 'F = C − P + n'],
+  aT: '水的相图(图 6.1):拖动红点或用滑块改变温度和压力', aS: '纵轴为对数坐标;靠近曲线时会“吸附”到两相平衡线上',
+  bT: '相律计算器与推导', bS: '变量总数 P(C−1) + n,减去化学势相等关系 C(P−1)',
+  ctl: [['wT', '温度 / ℃', -40, 150, 0.1, v => v.toFixed(1)], ['wP', 'lg(p / Pa)', 0, 8, 0.01, v => v.toFixed(2)], ['Cr', '计算器:独立组元数 C', 1, 4, 1, v => v], ['Pr', '计算器:相数 P', 1, 6, 1, v => v], ['nr', '计算器:外界因素数 n', 1, 2, 1, v => v === 2 ? '2(温度、压力)' : '1(凝聚系统,只有温度)']],
+  drag(x, y) { if (!AXA) return; const ax = AXA; P.wT = clamp(lerp(-40, 150, (x - ax.L) / ax.pw), -40, 150); P.wP = clamp(lerp(8, 0, (y - ax.T) / ax.ph), 0, 8); const p = Math.pow(10, P.wP), lv = Math.log10(wVap(P.wT)), ls = Math.log10(wSub(P.wT)); if (P.wT > 0 && Math.abs(P.wP - lv) < 0.12) P.wP = lv; else if (P.wT < 0 && Math.abs(P.wP - ls) < 0.12) P.wP = ls; else if (P.wP > Math.log10(water.pp) && Math.abs(P.wT - wMeltT(p)) < 2) P.wT = wMeltT(p); if (Math.hypot(P.wT / 3, (P.wP - Math.log10(water.pp)) / 0.15) < 1) { P.wT = 0.0099; P.wP = Math.log10(water.pp); } syncCtl(); refreshLesson(); },
+  lesson: () => { const [ph, np] = wState(P.wT, Math.pow(10, P.wP)), F = 1 - np + 2, Fr = P.Cr - P.Pr + P.nr; return `<h3>② ${T('相律')}</h3>
+<p>吉布斯(W. Gibbs)1876 年用热力学导出了多相平衡系统的普遍规律,确定了自由度数 F、独立组元数 C、相数 P 和外界影响因素数 n 之间的关系:</p>
+<div class="chain"><div class="q">F = C − P + n(6.1);一般 n = 2:F = C − P + 2(6.2);凝聚系统 F = C − P + 1(6.3)</div>
+<div><b>推导</b>:C 个组分、P 个相,每个相只要指定 C − 1 个浓度(剩下一个由 100% 减出),共 P(C − 1) 个浓度;再加温度、压力两个变量:P(C − 1) + 2。</div>
+<div>平衡时每个组分在各相中的化学位相等:μ₁⁽¹⁾ = μ₁⁽²⁾ = … = μ₁⁽ᴾ⁾,……,每个组分有 P − 1 个等式,共 C(P − 1) 个关系式,每个关系式减少一个独立变量。</div>
+<div class="q">F = P(C − 1) + 2 − C(P − 1) = C − P + 2</div></div>
+<p>组分越多,F 越大;相越多,F 越小;F = 0 时相数最多,相数最少时 F 最大。</p>
+<p><b>用水的相图理解</b>(C = 1):室温、101.325 kPa 的 M 点只有液相,T、p 都可在一定范围内任意变,F = 2;N 点水与蒸汽平衡,要维持两相,p 由 T 决定,物系点只能沿 OC 线变化,F = 1;O 点冰、水、汽三相平衡,F = 0,温度、压力只能是 0.0099 ℃、610.483 Pa(书中数值),这就是${T('三相点')}。</p>
+<p><b>三相点 ≠ 冰点</b>:通常的冰点(0 ℃,101.325 kPa)是暴露在空气中的冰水平衡,水中溶有空气,已不是单元系统。溶入空气使温度降低 0.0024 ℃,压力从 610.483 Pa 增至 101.325 kPa 又降低 0.0075 ℃,于是从 0.0099 ℃ 降到 0 ℃。</p>
+<p><b>当前状态点</b>:${P.wT.toFixed(1)} ℃,${Math.pow(10, P.wP).toPrecision(4)} Pa → <b>${ph}</b>,P = ${np},F = 1 − ${np} + 2 = <b>${F}</b>。<br><b>计算器</b>:F = ${P.Cr} − ${P.Pr} + ${P.nr} = <b>${Fr}</b>${Fr < 0 ? '(负数:这么多相不可能平衡共存)' : ''}。</p>`; },
+  drawA(o) {
+    const g = o.g, ax = axes(g, o.w, o.h, { x0: -40, x1: 150, y0: 0, y1: 8, xl: '温度 / ℃', yl: 'lg(p / Pa)' }); AXA = ax;
+    const lp = Math.log10(water.pp), ptsV = [], ptsS = [];
+    poly(g, [[ax.X(-40), ax.Y(8)], ...Array.from({ length: 41 }, (_, i) => { const lg = 8 - i * (8 - lp) / 40; return [ax.X(wMeltT(Math.pow(10, lg))), ax.Y(lg)]; }), ...Array.from({ length: 41 }, (_, i) => { const t = 0 - i; return [ax.X(t), ax.Y(Math.log10(wSub(t)))]; })], '#74C0FC', .18);
+    curve(g, t => Math.log10(wVap(t)), 0.01, 150, ax.X, ax.Y, C.accent, 2.6); curve(g, t => Math.log10(wSub(t)), -40, 0.01, ax.X, ax.Y, '#7048E8', 2.6); curve(g, t => Math.log10(wVap(t)), -40, 0.01, ax.X, ax.Y, C.accent, 1.4, [5, 4]);
+    g.strokeStyle = C.c2; g.lineWidth = 2.6; g.beginPath(); for (let i = 0; i <= 40; i++) { const lg = lp + i * (8 - lp) / 40, X = ax.X(wMeltT(Math.pow(10, lg))), Y = ax.Y(lg); i ? g.lineTo(X, Y) : g.moveTo(X, Y); } g.stroke();
+    txt(g, '冰', ax.X(-25), ax.Y(6), C.ink, 18, 'center', 'middle', 700); txt(g, '水', ax.X(60), ax.Y(6.5), C.ink, 18, 'center', 'middle', 700); txt(g, '水蒸气', ax.X(80), ax.Y(1.5), C.ink, 18, 'center', 'middle', 700);
+    txt(g, 'OC 蒸发曲线', ax.X(120), ax.Y(Math.log10(wVap(120))) - 8, C.accent, 12, 'right', 'bottom', 700); txt(g, 'OB 升华曲线', ax.X(-30), ax.Y(Math.log10(wSub(-30))) + 8, '#7048E8', 12, 'left', 'top', 700); txt(g, 'OA 熔融曲线', ax.X(2), ax.Y(7.3), C.c2, 12, 'left', 'middle', 700); txt(g, 'OD 过冷水(介稳)', ax.X(-38), ax.Y(Math.log10(wVap(-38))) - 6, C.accent, 11, 'left', 'bottom');
+    dot(g, ax.X(0.0099), ax.Y(lp), 5, C.ink); txt(g, 'O', ax.X(0.0099) + 6, ax.Y(lp) + 4, C.ink, 13, 'left', 'top', 700);
+    hline(g, ax, Math.log10(101325), C.muted, [3, 4]); txt(g, '101.325 kPa', ax.L + ax.pw - 4, ax.Y(Math.log10(101325)) - 3, C.muted, 11, 'right', 'bottom');
+    const [ph, np] = wState(P.wT, Math.pow(10, P.wP)); dot(g, ax.X(P.wT), ax.Y(P.wP), 8, C.gap); pill(g, `${ph}  P = ${np}  F = ${3 - np}`, clamp(ax.X(P.wT), ax.L + 90, ax.L + ax.pw - 90), ax.Y(P.wP) - 22, C.gap);
+  },
+  drawB(o) {
+    const g = o.g, W = o.w, H = o.h, Cc = P.Cr, Pp = P.Pr, n = P.nr, vars = Pp * (Cc - 1) + n, eqs = Cc * (Pp - 1), F = vars - eqs;
+    const bars = [['浓度变量 P(C−1)', Pp * (Cc - 1), C.accent], ['外界变量 n', n, '#7048E8'], ['化学势等式 C(P−1)', -eqs, C.gap], ['自由度 F', F, C.c2]], u = Math.min(22, H * 0.6 / Math.max(6, vars, eqs)), base = H * 0.55;
+    bars.forEach(([l, v, col], i) => { const x = W * 0.06 + i * W * 0.235, h = v * u; g.fillStyle = col; g.globalAlpha = .55; g.fillRect(x, h > 0 ? base - h : base, W * 0.18, Math.abs(h)); g.globalAlpha = 1; txt(g, String(v), x + W * 0.09, h >= 0 ? base - h - 4 : base - h + 4, col, 15, 'center', h >= 0 ? 'bottom' : 'top', 700); txt(g, l, x + W * 0.09, H - 8, C.ink, 11, 'center', 'bottom', 700); });
+    g.strokeStyle = C.line; g.beginPath(); g.moveTo(0, base); g.lineTo(W, base); g.stroke();
+  }
+});
+
+// ③ 步冷曲线
+// 简单低共熔系统:TA = 1.0,TB = 0.85,E(xE = 0.6, TE = 0.55);固溶体:透镜形
+const BE = { TA: 1.0, TB: 0.85, xE: 0.6, TE: 0.55 };
+const liqA = x => BE.TA - (BE.TA - BE.TE) * x / BE.xE, liqB = x => BE.TB - (BE.TB - BE.TE) * (1 - x) / (1 - BE.xE);
+const ssL = x => 1 - 0.35 * x + 0.06 * x * (1 - x), ssS = x => 1 - 0.35 * x - 0.22 * x * (1 - x);
+function invX(f, Tq) { let a = 0, b = 1; for (let k = 0; k < 40; k++) { const m = (a + b) / 2; if (f(m) > Tq) a = m; else b = m; } return (a + b) / 2; }
+function fLiq(mode, x, Tq) { // 液相分数
+  if (mode === 0) return Tq > 1.0 ? 1 : 0;
+  if (mode === 1) { if (x < BE.xE) { const TL = liqA(x); if (Tq >= TL) return 1; if (Tq > BE.TE) { const xl = BE.xE * (BE.TA - Tq) / (BE.TA - BE.TE); return x / xl; } return 0; } else { const TL = liqB(x); if (Tq >= TL) return 1; if (Tq > BE.TE) { const xl = 1 - (1 - BE.xE) * (BE.TB - Tq) / (BE.TB - BE.TE); return (1 - x) / (1 - xl); } return 0; } }
+  const TL = ssL(x), TS = ssS(x); if (Tq >= TL) return 1; if (Tq <= TS) return 0; const xl = invX(ssL, Tq), xs = invX(ssS, Tq); return clamp((x - xs) / (xl - xs), 0, 1); }
+const CL3 = { H: 0, t: 0, pts: [], Tq: 1.25 };
+const Lh = 0.35, cp = 1;
+function plateauT(mode, x) { return mode === 0 ? 1.0 : mode === 1 ? BE.TE : null; }
+function HofT(mode, x, Tq) { return cp * Tq + Lh * fLiq(mode, x, Tq); }
+function TofH(mode, x, H) { // 处理平台:H 在平台区间内时温度固定
+  const Tp = plateauT(mode, x); if (Tp !== null) { const hi = HofT(mode, x, Tp + 1e-6), lo = HofT(mode, x, Tp - 1e-6); if (H <= hi && H >= lo) return Tp; }
+  let a = 0.2, b = 1.6; for (let k = 0; k < 50; k++) { const m = (a + b) / 2; if (HofT(mode, x, m) > H) b = m; else a = m; } return (a + b) / 2; }
+function reset3() { CL3.Tq = 1.25; CL3.H = HofT(P.cm3, P.x3, 1.25); CL3.t = 0; CL3.pts = [[0, 1.25]]; }
+reset3();
+STEPS.push({
+  tab: ['③ 动态法:步冷曲线', '加热 / 冷却曲线'],
+  aT: '', aS: '',
+  bT: '步冷曲线(温度–时间)', bS: '平台 = 恒温析晶;转折 = 开始析晶,降温变慢',
+  ctl: [['cm3', '体系', 0, 2, 1, v => ['纯物质熔体(曲线 1)', '二元低共熔系统(曲线 2)', '二元连续固溶体(曲线 3)'][v]], ['x3', '组成 x_B', 0.02, 0.98, 0.01, v => v.toFixed(2)]],
+  btn: [['重新冷却', reset3]],
+  enter() { reset3(); },
+  tick(dt) { if (CL3.Tq < 0.32) return; const k = 0.5, T0 = 0.2; for (let s = 0; s < 4; s++) { const dH = -k * (CL3.Tq - T0) * dt * 0.25; CL3.H += dH; CL3.Tq = TofH(P.cm3, P.x3, CL3.H); CL3.t += dt * 0.25; } CL3.pts.push([CL3.t, CL3.Tq]); },
+  lesson: () => `<h3>③ 相平衡的研究方法(一):动态法</h3>
+<p>系统发生相变时结构改变,必然引起能量或物理化学性质的变化。研究凝聚系统相平衡,实质就是利用这些变化,用实验准确测出相变温度(液相线、固相线温度,多晶转变、化合物分解与形成温度等)。基本方法有两种:<b>动态法</b>和<b>静态法</b>。</p>
+<div class="chain"><div><b>加热或冷却(${T('步冷曲线')})法</b>:把一定组成的体系加热至完全熔融后均匀冷却,测每一时刻的温度。不发生相变时曲线圆滑;有相变时热效应使曲线突变或转折:热效应小 → 小转折点;热效应大 → 平台。</div>
+<div><b>曲线 1 纯物质</b>:冷却到熔点开始析晶,析晶放热正好补偿散热,温度保持恒定 → 水平段 ab,全部凝固后才继续降温。</div>
+<div><b>曲线 2 AB 二元低共熔系统</b>:冷却到液相线温度先析出 A 晶体,出现第一个转折,之后降温变慢(cd 段,相变放热部分补偿散热);到低共熔温度 A、B 同时析出,出现水平段 de,析晶完毕后才继续降温。</div>
+<div><b>曲线 3 固溶体</b>:没有水平段,只有两个转折点 f、g(开始与结束析晶)。</div>
+<div>把各组成步冷曲线上的结晶开始温度、转熔温度、结晶终了温度连起来,就得到相图(图 6.3)。组成点越多,相图越精确;加热曲线与冷却曲线配合使用可提高可靠性。</div></div>
+<p><b>优缺点</b>:方法简单、测定快;但要求试样均匀、测温快而准,对相变迟缓的系统准确性差,对热效应很小的相变(如多晶转变)不易观察——这时用差热分析(下一步)。有些硅酸盐熔体过冷严重,加热曲线反而比冷却曲线好;混合物加热时情况复杂,一般用步冷曲线,因为冷却时结晶能力大的先析出,析晶是有次序的。</p>`,
+  drawA(o) {
+    const g = o.g, m = P.cm3; $('aTitle').textContent = ['纯物质:只在熔点出现平台', '具有一个低共熔点的二元系统:物系点沿竖线下降', '连续固溶体:液相线与固相线围成“透镜”'][m]; $('aSub').textContent = '红点 = 当前温度;液相线上开始析晶';
+    const ax = axes(g, o.w, o.h, { x0: 0, x1: 1, y0: 0.3, y1: 1.3, xl: m === 0 ? '(纯物质)' : '组成 x_B', yl: 'T(相对)' });
+    if (m === 1) { curve(g, liqA, 0, BE.xE, ax.X, ax.Y, C.accent, 2.4); curve(g, liqB, BE.xE, 1, ax.X, ax.Y, C.accent, 2.4); hline(g, ax, BE.TE, C.ink); txt(g, 'L', ax.X(0.55), ax.Y(1.1), C.ink, 16, 'center', 'middle', 700); txt(g, 'L + A', ax.X(0.18), ax.Y(0.72), C.ink, 13, 'center', 'middle', 700); txt(g, 'L + B', ax.X(0.86), ax.Y(0.68), C.ink, 13, 'center', 'middle', 700); txt(g, 'A + B', ax.X(0.5), ax.Y(0.42), C.ink, 14, 'center', 'middle', 700); txt(g, 'E', ax.X(BE.xE), ax.Y(BE.TE) + 6, C.ink, 13, 'center', 'top', 700); }
+    else if (m === 2) { curve(g, ssL, 0, 1, ax.X, ax.Y, C.accent, 2.4); curve(g, ssS, 0, 1, ax.X, ax.Y, '#7048E8', 2.4); txt(g, 'L', ax.X(0.3), ax.Y(1.15), C.ink, 16, 'center', 'middle', 700); txt(g, 'S(固溶体)', ax.X(0.5), ax.Y(0.5), C.ink, 14, 'center', 'middle', 700); txt(g, 'L + S', ax.X(0.5), ax.Y(ssL(0.5) - 0.06), C.ink, 12, 'center', 'middle', 700); }
+    else { hline(g, ax, 1.0, C.accent); txt(g, '熔点', ax.L + 6, ax.Y(1.0) - 4, C.accent, 12, 'left', 'bottom', 700); }
+    const xx = m === 0 ? 0.5 : P.x3; vline(g, ax, xx, C.muted, [4, 4]); dot(g, ax.X(xx), ax.Y(CL3.Tq), 7, C.gap);
+    const fl = fLiq(m, xx, CL3.Tq); pill(g, `液相 ${(fl * 100).toFixed(0)}%`, ax.X(xx) + (xx > 0.6 ? -60 : 60), ax.Y(CL3.Tq), C.gap);
+  },
+  drawB(o) {
+    const g = o.g, ax = axes(g, o.w, o.h, { x0: 0, x1: Math.max(6, CL3.t * 1.05), y0: 0.3, y1: 1.3, xl: '时间', yl: 'T' });
+    g.strokeStyle = C.accent; g.lineWidth = 2.4; g.beginPath(); CL3.pts.forEach(([t, y], i) => i ? g.lineTo(ax.X(t), ax.Y(y)) : g.moveTo(ax.X(t), ax.Y(y))); g.stroke();
+    if (P.cm3 === 1) { hline(g, ax, BE.TE, C.muted, [3, 4]); const TL = P.x3 < BE.xE ? liqA(P.x3) : liqB(P.x3); hline(g, ax, TL, C.muted, [3, 4]); txt(g, '开始析晶', ax.L + ax.pw - 4, ax.Y(TL) - 3, C.muted, 11, 'right', 'bottom'); txt(g, '低共熔温度(平台)', ax.L + ax.pw - 4, ax.Y(BE.TE) - 3, C.muted, 11, 'right', 'bottom'); }
+    if (P.cm3 === 2) { hline(g, ax, ssL(P.x3), C.muted, [3, 4]); hline(g, ax, ssS(P.x3), C.muted, [3, 4]); txt(g, 'f', ax.L + ax.pw - 4, ax.Y(ssL(P.x3)) - 3, C.muted, 12, 'right', 'bottom', 700); txt(g, 'g', ax.L + ax.pw - 4, ax.Y(ssS(P.x3)) - 3, C.muted, 12, 'right', 'bottom', 700); }
+  }
+});
+
+// ④ 差热分析、热膨胀、电阻法
+STEPS.push({
+  tab: ['④ 动态法:DTA 等', '差热 · 膨胀 · 电阻'],
+  aT: '', aS: '',
+  bT: '', bS: '',
+  ctl: [['md4', '方法', 0, 2, 1, v => ['差热分析(DTA)', '热膨胀曲线法', '电导(电阻)法'][v]], ['dta4', '温度扫描方向', 0, 1, 1, v => v ? '冷却' : '加热']],
+  tick(dt) { P.t4 = ((P.t4 || 0) + dt * 0.12) % 1; },
+  lesson: () => `<h3>④ 动态法(二):差热分析、热膨胀、电阻</h3>
+<div class="chain"><div><b>${T('差热分析')}(DTA)</b>:灵敏度高,能察觉普通热偶难以发现的微小热效应,可精确测定脱水、分解、相变、氧化、还原、升华、熔融、晶格破坏及重建等。差热电偶由两根普通热偶的冷端对接而成,两个热端 a、b 分别插入被测试样和中性参比物(在测定范围内无热效应,硅酸盐常用煅烧过的 Al₂O₃)。均匀升温时若试样无热效应,两热电势相等反向抵消,检流计不偏转;试样相变时产生温差,检流计偏转,偏转方向区分放热峰和吸热峰。</div>
+<div><b>放热</b>:① 不稳定变体转变为稳定变体;② 无定形物质变成结晶物质;③ 从不平衡介质中吸收气体(氧化);④ 某些不产生气体的固相反应;⑤ 熔融态转变为晶态;⑥ 微晶玻璃的核化。<b>吸热</b>:① 矿物受热分解放出 CO₂、水蒸气等;② 晶态转变为熔融态;③ 可逆多晶转变(一般指低温相 → 高温相)。</div>
+<div>以温度为横坐标、检流计读数为纵坐标作 DTA 曲线:无热效应时平直,有热效应时出现谷(吸热)和峰(放热)。图 6.5 为 ZrO₂ 的差热曲线:加热约 1200 ℃ 单斜 → 四方吸热,冷却约 1000 ℃ 四方 → 单斜放热。升温速度要适当,还要注意试样形状、质量和颗粒度。DTA 还能鉴定未知矿物(每种矿物有特征曲线),与 X 光、显微镜配合效果更好。</div>
+<div><b>热膨胀曲线法</b>:相变常伴随体积(长度)变化,测试样长度 L 随温度的膨胀曲线,由转折点找相变点(图 6.6)。常出现过冷、过热,要低速加热和冷却。测固态相区界限、固态相变效果较好,常与差热分析配合。</div>
+<div><b>电导(电阻)法</b>:相变前后电阻率随温度变化的规律不同,由 ρ–T 曲线的转折找相变点(图 6.7);固溶体电阻率随组成非线性变化,饱和后变化不明显且呈线性,可据此测固溶度曲线(图 6.8)。</div></div>
+<p><b>动态法总结</b>:简单、设备不复杂,凡是相变时伴随变化的性能参数都可用来测相图。缺点:粘度大的材料很难达到平衡,误差大;只能确定相变温度,不能确定相变物质的种类和数量,所以常与其他方法配合。</p>`,
+  drawA(o) {
+    const g = o.g, W = o.w, H = o.h, m = P.md4, cool = P.dta4, u = P.t4 || 0;
+    $('aTitle').textContent = ['差热分析装置(图 6.4)与 ZrO₂ 的 DTA 曲线(图 6.5)', 'ZrO₂ 的热膨胀曲线(示意):转变温度处长度突变', '电阻率–温度曲线:相变前后斜率不同(示意)'][m]; $('aSub').textContent = cool ? '冷却:约 1000 ℃ 四方 → 单斜,放热峰 / 膨胀' : '加热:约 1200 ℃ 单斜 → 四方,吸热谷 / 收缩';
+    const Tn = cool ? lerp(1400, 400, u) : lerp(400, 1400, u);
+    if (m === 0) { const fx = W * 0.3, ax = axes(g, W, H, { x0: 400, x1: 1400, y0: -1.2, y1: 1.2, xl: '温度 / ℃', yl: 'ΔT(放热向上)' }), pk = Tq => cool ? 0.9 * Math.exp(-(((Tq - 1000) / 35) ** 2)) : -0.9 * Math.exp(-(((Tq - 1200) / 35) ** 2));
+      curve(g, Tq => pk(Tq), cool ? Tn : 400, cool ? 1400 : Tn, ax.X, ax.Y, C.accent, 2.6); hline(g, ax, 0, C.line); dot(g, ax.X(Tn), ax.Y(pk(Tn)), 6, C.gap); txt(g, cool ? '放热峰 ~1000 ℃' : '吸热谷 ~1200 ℃', ax.X(cool ? 1000 : 1200), ax.Y(cool ? 1 : -1), C.gap, 12.5, 'center', 'middle', 700); }
+    else if (m === 1) { const ax = axes(g, W, H, { x0: 400, x1: 1400, y0: 0, y1: 1.6, xl: '温度 / ℃', yl: 'ΔL/L / %' }), heat = Tq => 0.08e-2 * (Tq - 400) * 1.2 - (Tq > 1200 ? 0.6 : 0), cl = Tq => 0.08e-2 * (Tq - 400) * 1.2 - (Tq > 1000 ? 0.6 : 0);
+      curve(g, heat, 400, 1400, ax.X, ax.Y, C.c2, 2.2); curve(g, cl, 400, 1400, ax.X, ax.Y, '#7048E8', 2.2, [5, 4]); txt(g, '加热', ax.X(1250), ax.Y(heat(1250)) - 8, C.c2, 12, 'left', 'bottom', 700); txt(g, '冷却', ax.X(1050), ax.Y(cl(1050)) - 8, '#7048E8', 12, 'left', 'bottom', 700); const f = cool ? cl : heat; dot(g, ax.X(Tn), ax.Y(f(Tn)), 6, C.gap); txt(g, '滞后:加热 1200 ℃ 转变,冷却 1000 ℃ 才转回', ax.L + 8, ax.T + 4, C.ink, 12, 'left', 'top', 700); }
+    else { const ax = axes(g, W, H, { x0: 0, x1: 1, y0: 0, y1: 1.2, xl: '温度(相对)', yl: 'ρ' }); curve(g, x => x < 0.55 ? 0.2 + 0.9 * x : 0.2 + 0.9 * 0.55 + 0.3 * (x - 0.55), 0, 1, ax.X, ax.Y, C.accent, 2.6); vline(g, ax, 0.55, C.muted, [4, 4]); txt(g, '转折点 = 相变温度', ax.X(0.56), ax.Y(0.3), C.gap, 12.5, 'left', 'middle', 700); }
+  },
+  drawB(o) {
+    const g = o.g, W = o.w, H = o.h, m = P.md4; $('bTitle').textContent = ['差热电偶的原理', '由一系列组成的膨胀曲线 → 相图(图 6.6 思路)', '用电阻率测固溶度曲线(图 6.8 思路)'][m]; $('bSub').textContent = '';
+    if (m === 0) { const fy = H * 0.3; [['试样 A', W * 0.28], ['参比物 B(Al₂O₃)', W * 0.72]].forEach(([l, x]) => { g.fillStyle = C['surface-2']; g.strokeStyle = C.ink; g.fillRect(x - 40, fy, 80, 60); g.strokeRect(x - 40, fy, 80, 60); txt(g, l, x, fy - 6, C.ink, 12, 'center', 'bottom', 700); dot(g, x, fy + 30, 5, '#E03131'); });
+      g.strokeStyle = '#E03131'; g.lineWidth = 2; g.beginPath(); g.moveTo(W * 0.28, fy + 30); g.lineTo(W * 0.28, H * 0.78); g.lineTo(W * 0.72, H * 0.78); g.lineTo(W * 0.72, fy + 30); g.stroke(); g.strokeStyle = C.accent; g.beginPath(); g.moveTo(W * 0.4, H * 0.78); g.lineTo(W * 0.4, H * 0.9); g.moveTo(W * 0.6, H * 0.78); g.lineTo(W * 0.6, H * 0.9); g.stroke(); g.strokeStyle = C.ink; g.beginPath(); g.arc(W * 0.5, H * 0.9, 16, 0, TAU); g.stroke(); txt(g, 'G', W * 0.5, H * 0.9, C.ink, 13, 'center', 'middle', 700);
+      const u = P.t4 || 0, Tn = P.dta4 ? lerp(1400, 400, u) : lerp(400, 1400, u), d = P.dta4 ? 0.9 * Math.exp(-(((Tn - 1000) / 35) ** 2)) : -0.9 * Math.exp(-(((Tn - 1200) / 35) ** 2)), a = d * 0.8; g.strokeStyle = C.gap; g.lineWidth = 2.5; g.beginPath(); g.moveTo(W * 0.5, H * 0.9); g.lineTo(W * 0.5 + 14 * Math.sin(a), H * 0.9 - 14 * Math.cos(a)); g.stroke(); txt(g, `炉温 ${Tn.toFixed(0)} ℃`, W * 0.5, H * 0.12, C.ink, 13, 'center', 'middle', 700); txt(g, '检流计', W * 0.5 + 24, H * 0.9, C.muted, 11, 'left', 'middle'); }
+    else if (m === 1) { const ax = axes(g, W, H, { x0: 0, x1: 1, y0: 0, y1: 1, xl: '组成', yl: 'T' }); curve(g, x => 0.75 - 0.35 * (x - 0.5) ** 2 * 4 * 0.5, 0, 1, ax.X, ax.Y, C.accent, 2.4); [0.15, 0.35, 0.55, 0.75, 0.9].forEach(x => dot(g, ax.X(x), ax.Y(0.75 - 0.35 * (x - 0.5) ** 2 * 2), 5, C.gap)); txt(g, '每条膨胀曲线的转折点 → 相图上一点,同类点连线', ax.L + 6, ax.T + 4, C.ink, 12, 'left', 'top', 700); }
+    else { const ax = axes(g, W, H, { x0: 0, x1: 1, y0: 0, y1: 1, xl: '组成', yl: 'ρ' }); [[0.3, C.accent], [0.5, C.c2], [0.7, '#7048E8']].forEach(([xs, col], i) => curve(g, x => x < xs ? 0.15 + 1.2 * x * (1 - x) : 0.15 + 1.2 * xs * (1 - xs) + 0.1 * (x - xs), 0, 1, ax.X, ax.Y, col, 2)); txt(g, '曲线转折 = 该温度下的饱和固溶度;不同温度连线得固溶度曲线', ax.L + 6, ax.T + 4, C.ink, 12, 'left', 'top', 700); }
+  }
+});
+
+// ⑤ 静态法(淬冷法)
+const Q5 = []; for (let i = 0; i < 9; i++) for (let j = 0; j < 7; j++) Q5.push({ x: 0.06 + i * 0.11, T: 0.4 + j * 0.13, done: false });
+function phase5(x, Tq) { const TL = x < BE.xE ? liqA(x) : liqB(x); if (Tq >= TL) return 0; if (Tq > BE.TE) return 2; return 1; }
+STEPS.push({
+  tab: ['⑤ 静态法:淬冷法', '在室温下研究高温平衡'],
+  aT: 'AB 二元系统淬冷法测相图(图 6.10):点击小圆圈(或“全部淬冷”)对该试样进行淬冷与物相分析', aS: '〇 = 全部玻璃(液相区);· = 全部晶体(A + B);⊙ = 晶相 + 玻璃(两相共存区)',
+  bT: '用 X 射线测晶格常数绘制固溶度曲线(图 6.11)', bS: '各温度下晶格常数–组成曲线的转折点 a、b、c → 相图上的 a′、b′、c′',
+  ctl: [['sh5', '显示真实相界', 0, 1, 1, v => v ? '显示' : '隐藏(自己用试样找)']],
+  btn: [['全部淬冷', () => Q5.forEach(q => q.done = true)], ['清空', () => Q5.forEach(q => q.done = false)]],
+  drag(x, y) { if (!AXA) return; const ax = AXA; let best = null, bd = 1e9; Q5.forEach(q => { const d = Math.hypot(ax.X(q.x) - x, ax.Y(q.T) - y); if (d < bd) { bd = d; best = q; } }); if (best && bd < 20) best.done = true; },
+  lesson: () => `<h3>⑤ 相平衡的研究方法(三):静态法——${T('淬冷法')}</h3>
+<p>相变速度很慢或有相变滞后时,动态法测不准真实相变温度。静态法的出发点是<b>在室温下研究高温相平衡状态</b>:</p>
+<div class="chain"><div>选定不同组成的试样,在一系列预定温度下长时间加热、保温,达到该温度的平衡状态</div><div>迅速投入水浴(油浴或汞浴)中淬冷,相变来不及进行,冷却后的试样保存了高温平衡状态</div><div>用显微镜或 X 射线物相分析确定相的数目和性质,记入相图对应位置:全部玻璃 → 液相区;全部晶体 → 固相区;晶相 + 玻璃 → 固液共存区</div></div>
+<p><b>操作要点</b>:原料越纯越好;按配方准确配料、混合均匀(可熔化—冷却—磨细反复几次);每次取 0.01~0.1 g(试样少易淬冷),最好用铂坩埚。<b>怎样判断已达平衡</b>:硅酸盐粘度大,达到平衡很困难,一般用相对平衡——把第一次的试样磨细,在相同条件下延长保温时间再做一次,相态不再变化就认为已平衡,否则继续延长,直到相邻两次结果相同。</p>
+<p><b>X 射线测固溶度</b>:固溶体晶格常数随固溶量变化,饱和后达稳定值,曲线转折点就是该温度下的饱和固溶度。</p>
+<p><b>优缺点</b>:简单、直观,测定精度相当高,粘度大的硅酸盐一般用淬冷法;但要先宽后窄地逐步缩小温度间隔,同组成不同温度、同温度不同组成都要做,工作量大;相变特别快的系统淬冷有时也挡不住降温中的新相变。能否保存高温状态往往是成败关键;现在已能用高温 X 射线衍射仪、高温显微镜直接研究高温相平衡。</p>
+<p>已分析 ${Q5.filter(q => q.done).length} / ${Q5.length} 个试样。</p>`,
+  drawA(o) {
+    const g = o.g, ax = axes(g, o.w, o.h, { x0: 0, x1: 1, y0: 0.3, y1: 1.3, xl: '组成 x_B', yl: 'T' }); AXA = ax;
+    if (P.sh5) { curve(g, liqA, 0, BE.xE, ax.X, ax.Y, C.accent, 2); curve(g, liqB, BE.xE, 1, ax.X, ax.Y, C.accent, 2); hline(g, ax, BE.TE, C.ink); }
+    Q5.forEach(q => { const X = ax.X(q.x), Y = ax.Y(q.T); g.strokeStyle = C.muted; g.lineWidth = 1.4; g.beginPath(); g.arc(X, Y, 9, 0, TAU); g.stroke(); if (!q.done) return; const ph = phase5(q.x, q.T); g.strokeStyle = [C.accent, C.ink, C.gap][ph]; g.lineWidth = 2.2; g.beginPath(); g.arc(X, Y, 9, 0, TAU); g.stroke(); if (ph >= 1) dot(g, X, Y, ph === 1 ? 4 : 3.5, ph === 1 ? C.ink : C.gap); });
+  },
+  drawB(o) {
+    const g = o.g, W = o.w, H = o.h, ax = axes(g, W, H, { x0: 0, x1: 0.3, y0: 0, y1: 1, xl: '溶质含量', yl: '晶格常数(相对)' });
+    [[0.08, 'a'], [0.14, 'b'], [0.21, 'c']].forEach(([xs, l], i) => { const col = [C.accent, C.c2, '#7048E8'][i]; curve(g, x => 0.15 + 3 * Math.min(x, xs), 0, 0.3, ax.X, ax.Y, col, 2.2); dot(g, ax.X(xs), ax.Y(0.15 + 3 * xs), 5, col); txt(g, `${l}(T${i + 1})`, ax.X(xs) + 4, ax.Y(0.15 + 3 * xs) - 6, col, 12, 'left', 'bottom', 700); });
+  }
+});
+
+// ⑥ 应用相图需注意(介稳态)
+const MS6 = [['方石英冷却 → β 方石英(介稳)', '稳定:β 石英'], ['硅砖中的鳞石英', '稳定:β 石英'], ['水泥熟料中的 β-C₂S', '稳定:γ-C₂S'], ['陶瓷中介稳的四方 ZrO₂', '稳定:单斜 ZrO₂'], ['所有玻璃', '稳定:晶体']];
+STEPS.push({
+  tab: ['⑥ 应用相图需注意', '平衡 ≠ 实际 · 介稳态'],
+  aT: '介稳态:被能垒拦住的小球', aS: '温度越高越容易越过能垒;快冷能把介稳态“冻结”下来',
+  bT: '转变速度与温度', bS: '冷却速度快于转变速度 → 保留介稳态',
+  ctl: [['md6', '例子', 0, MS6.length - 1, 1, v => MS6[v][0]], ['Tm6', '温度(相对)', 0, 1, 0.01, v => v.toFixed(2)]],
+  tick(dt) { this._x = this._x ?? -1; const kT = 0.05 + P.Tm6 * 0.6; if (this._x < 0 && Math.random() < dt * 3 * Math.exp(-0.7 / kT)) this._go = 1; if (this._go) { this._x += dt * 1.2; if (this._x >= 1) { this._x = 1; this._go = 0; } } },
+  enter() { this._x = -1; this._go = 0; },
+  lesson: () => `<h3>⑥ 应用相图时需注意的问题</h3>
+<p>相图指出一定条件下系统进行物理化学变化的本质、方向和限度,对确定配料范围、选择工艺制度、预计产品性能有重要指导意义。但实际生产与相图所示的平衡过程是有差别的:</p>
+<div class="chain"><div><b>1. 相图只反映热力学平衡,不反映动力学</b>:从非平衡态到平衡态需要相间物质传递,需要时间。0 ℃ 水结冰比高温 SiO₂ 熔体析出方石英快得多。硅酸盐中质点受近邻粒子强烈束缚,熔体粘度大,扩散能力有限,达到平衡所需时间往往很长;而工业生产周期受限,实际过程不一定达到相图所示状态。</div>
+<div><b>${T('介稳态')}经常出现</b>:方石英冷却不够慢时,不转变为低温稳定的 α 鳞石英、α 石英、β 石英,而转变为介稳的 β 方石英;α 鳞石英冷却时往往直接变为介稳的 β、γ 鳞石英。</div>
+<div><b>介稳态不一定不利</b>:水泥中的 β-C₂S、陶瓷中介稳的四方 ZrO₂、硅砖中的鳞石英以及所有玻璃材料,都是人们创造动力学条件(快速冷却、掺杂等)有意保存下来的。它们能量较高,始终有向稳定态变化的趋势,但转变极慢,实际上可长期存在——所以叫介稳态,而非不稳态。</div>
+<div><b>2. 实验条件与生产条件不同</b>:实验多是升至高温再平衡冷却,生产则是由低温到高温;实验用纯组分,生产原料都含杂质。必须具体分析,不能教条地看待相图。</div></div>
+<p><b>当前例子</b>:${MS6[P.md6][0]}(${MS6[P.md6][1]})。</p>`,
+  drawA(o) {
+    const g = o.g, W = o.w, H = o.h, ax = { L: 30, T: 20, pw: W - 60, ph: H - 60 }, E = x => 0.55 + 0.25 * Math.cos(PI * (x + 1)) * (x < 0 ? 1 : 1.6) - (x > 0 ? 0.25 * x : 0) + 0.45 * Math.exp(-x * x / 0.05), X = x => ax.L + (x + 1.3) / 2.6 * ax.pw, Y = e => ax.T + (1.2 - e) * ax.ph / 1.2;
+    g.strokeStyle = C.accent; g.lineWidth = 3; g.beginPath(); for (let i = 0; i <= 200; i++) { const x = -1.3 + i * 2.6 / 200; i ? g.lineTo(X(x), Y(E(x))) : g.moveTo(X(x), Y(E(x))); } g.stroke();
+    const st = STEPS[5], bx = st._x ?? -1, jig = Math.sin(P.t * 20) * 0.02 * (0.2 + P.Tm6); sphere(g, X(bx + (bx < 0 ? jig : 0)), Y(E(bx + (bx < 0 ? jig : 0))) - 14, 12, bx < 0 ? '#E67700' : C.c2, 1);
+    txt(g, '介稳态', X(-1), Y(E(-1)) + 18, '#E67700', 13, 'center', 'top', 700); txt(g, '稳定态', X(1), Y(E(1)) + 18, C.c2, 13, 'center', 'top', 700); txt(g, '能垒(转变需要的激活能)', X(0), Y(E(0)) - 34, C.ink, 12, 'center', 'bottom', 700);
+    txt(g, MS6[P.md6][0] + ' → ' + MS6[P.md6][1], W / 2, H - 10, C.ink, 13, 'center', 'bottom', 700);
+  },
+  drawB(o) {
+    const g = o.g, ax = axes(g, o.w, o.h, { x0: 0, x1: 1, y0: 0, y1: 1.05, xl: '温度(相对)', yl: '转变速度(相对)' }); curve(g, x => Math.exp(-0.7 / (0.05 + x * 0.6)) / Math.exp(-0.7 / 0.65), 0, 1, ax.X, ax.Y, C.accent, 2.4); dot(g, ax.X(P.Tm6), ax.Y(Math.exp(-0.7 / (0.05 + P.Tm6 * 0.6)) / Math.exp(-0.7 / 0.65)), 6, C.gap);
+    txt(g, '低温:转变几乎停止 → 介稳态可长期保存', ax.L + 6, ax.T + 4, C.ink, 12, 'left', 'top', 700);
+  }
+});
+
+// ⑦ 具有多晶转变的单元系统相图(图 6.12)
+// ln p = a − b/T(T 为相对温度);β(低温型)b = 12,α(高温型)b = 10,液相 b = 8
+const U = { aL: 8, bL: 8, bA: 10, bB: 12 }; U.aA = U.aL + (U.bA - U.bL) / 1.2; U.aB = U.aA + (U.bB - U.bA) / 0.9;
+const lnp = (ph, Tq) => ph === 'L' ? U.aL - U.bL / Tq : ph === 'α' ? U.aA - U.bA / Tq : U.aB - U.bB / Tq;
+const TB = 0.9, TC = 1.2, TG = (U.aB - U.aL) > 0 ? (U.bB - U.bL) / (U.aB - U.aL) : 1;
+const bndBE = y => TB + 0.004 * (y - lnp('β', TB)), bndCF = y => TC + 0.012 * (y - lnp('L', TC));
+function uPhase(Tq, y) { const cond = Tq < bndBE(y) ? 'β' : Tq < bndCF(y) ? 'α' : 'L'; const pv = Math.min(lnp('β', Tq), lnp('α', Tq), lnp('L', Tq)); if (y < pv) return '气相'; return cond === 'β' ? 'β 晶型' : cond === 'α' ? 'α 晶型' : '液相'; }
+STEPS.push({
+  tab: ['⑦ 单元相图的点、线、区', '图 6.12'],
+  aT: '具有多晶转变的单元系统相图(示意,ln p − T):拖动红点', aS: '实线 = 稳定平衡;虚线 = 介稳平衡;B、C 为三相点,G 为介稳三相点',
+  bT: '同一温度下各相的蒸气压', bS: '蒸气压最低的相最稳定(竖直红线处比较)',
+  ctl: [['uT', '温度(相对)', 0.7, 1.5, 0.005, v => v.toFixed(3)], ['ulp', 'ln p(相对)', -6, 6, 0.02, v => v.toFixed(2)]],
+  drag(x, y) { if (!AXA) return; const ax = AXA; P.uT = clamp(lerp(0.7, 1.5, (x - ax.L) / ax.pw), 0.7, 1.5); P.ulp = clamp(lerp(6, -6, (y - ax.T) / ax.ph), -6, 6); syncCtl(); refreshLesson(); },
+  lesson: () => { const ph = uPhase(P.uT, P.ulp); return `<h3>⑦ 单元系统相图中点、线、区的含义</h3>
+<p>单元系统 C = 1,F = 3 − P:单相 F = 2,最多三相共存(F = 0)。组成不变,两个独立变量是温度和压力,所以用 T–p 平面图表示,图上每一点都是一个状态点。</p>
+<div class="chain"><div><b>区(P = 1,F = 2)</b>:FCD 液相区;ABE β 晶型(低温稳定型)区;EBCF α 晶型(高温稳定型)区;ABCD 以下气相区。区内 T、p 均可自由改变。</div>
+<div><b>线(P = 2,F = 1)</b>:CD 液相蒸发曲线;BC α 升华曲线;AB β 升华曲线;CF α 熔融曲线;BE α、β 多晶转变曲线。线上 T、p 只有一个独立可变。</div>
+<div><b>点(P = 3,F = 0)</b>:B 点 α、β、气三相平衡,是多晶转变点;C 点 α、液、气三相平衡,是 α 的熔点。要维持三相共存,T、p 必须严格不变。</div>
+<div><b>介稳平衡(虚线)</b>:FCGH 过冷液体介稳区,EBGH 过热 β 介稳区,EBK 过冷 α 介稳区。BK 过冷 α 升华线,BG 过热 β 升华线,CG 过冷液体蒸发线,GH 过热 β 熔融线。G 点是过热 β、过冷液体、蒸气的介稳三相点,也就是过热 β 晶型的熔点。</div>
+<div>${T('介稳相')}:由于快速加热、冷却等原因,相在稳定范围之外不转变而保持原状态。一方面适当控制条件可长期存在;另一方面能量较高,有自发转变为稳定相的趋势,且这种转变是不可逆的。</div></div>
+<p><b>读图规则</b>:(1)晶体升华线(或延长线)与液体蒸发线(或延长线)的交点是该晶体的熔点(C 是 α 的熔点,G 是 β 的熔点);(2)两种晶型升华线的交点是多晶转变点(B);(3)<b>同一温度下蒸气压低的相较稳定</b>,介稳的虚线总在稳定实线的上方。</p>
+<p><b>当前状态点</b>:<b>${ph}</b>。</p>`; },
+  drawA(o) {
+    const g = o.g, ax = axes(g, o.w, o.h, { x0: 0.7, x1: 1.5, y0: -6, y1: 6, xl: 'T(相对)', yl: 'ln p(相对)' }); AXA = ax;
+    const yTop = 6; poly(g, [[ax.X(0.7), ax.Y(yTop)], [ax.X(bndBE(yTop)), ax.Y(yTop)], ...Array.from({ length: 21 }, (_, i) => { const y = yTop - i * (yTop - lnp('β', TB)) / 20; return [ax.X(bndBE(y)), ax.Y(y)]; }), ...Array.from({ length: 21 }, (_, i) => { const t = TB - i * (TB - 0.7) / 20; return [ax.X(t), ax.Y(lnp('β', t))]; })], '#4DABF7', .12);
+    curve(g, t => lnp('β', t), 0.7, TB, ax.X, ax.Y, '#1C7ED6', 2.6); curve(g, t => lnp('α', t), TB, TC, ax.X, ax.Y, '#E67700', 2.6); curve(g, t => lnp('L', t), TC, 1.5, ax.X, ax.Y, C.c2, 2.6);
+    curve(g, t => lnp('α', t), 0.7, TB, ax.X, ax.Y, '#E67700', 1.4, [5, 4]); curve(g, t => lnp('β', t), TB, TG, ax.X, ax.Y, '#1C7ED6', 1.4, [5, 4]); curve(g, t => lnp('L', t), TG, TC, ax.X, ax.Y, C.c2, 1.4, [5, 4]);
+    const yB = lnp('β', TB), yC = lnp('L', TC), yG = lnp('L', TG); g.strokeStyle = C.ink; g.lineWidth = 2.4; g.beginPath(); g.moveTo(ax.X(TB), ax.Y(yB)); g.lineTo(ax.X(bndBE(6)), ax.Y(6)); g.moveTo(ax.X(TC), ax.Y(yC)); g.lineTo(ax.X(bndCF(6)), ax.Y(6)); g.stroke(); g.setLineDash([5, 4]); g.lineWidth = 1.4; g.beginPath(); g.moveTo(ax.X(TG), ax.Y(yG)); g.lineTo(ax.X(TG + 0.012 * (6 - yG)), ax.Y(6)); g.stroke(); g.setLineDash([]);
+    [['B', TB, yB], ['C', TC, yC], ['G', TG, yG]].forEach(([l, t, y]) => { dot(g, ax.X(t), ax.Y(y), 5, C.ink); txt(g, l, ax.X(t) + 6, ax.Y(y) + 4, C.ink, 13, 'left', 'top', 700); });
+    txt(g, 'A', ax.X(0.71), ax.Y(lnp('β', 0.71)) - 4, C.ink, 13, 'left', 'bottom', 700); txt(g, 'D', ax.X(1.49), ax.Y(lnp('L', 1.49)) - 4, C.ink, 13, 'right', 'bottom', 700); txt(g, 'K', ax.X(0.72), ax.Y(lnp('α', 0.72)) - 4, C.ink, 12, 'left', 'bottom', 700); txt(g, 'E', ax.X(bndBE(6)) - 4, ax.Y(5.7), C.ink, 13, 'right', 'top', 700); txt(g, 'F', ax.X(bndCF(6)) + 4, ax.Y(5.7), C.ink, 13, 'left', 'top', 700); txt(g, 'H', ax.X(TG + 0.012 * (6 - yG)) + 4, ax.Y(5.7), C.ink, 12, 'left', 'top', 700);
+    txt(g, 'β', ax.X(0.78), ax.Y(3), '#1C7ED6', 18, 'center', 'middle', 700); txt(g, 'α', ax.X(1.06), ax.Y(3), '#E67700', 18, 'center', 'middle', 700); txt(g, '液', ax.X(1.38), ax.Y(3), C.c2, 18, 'center', 'middle', 700); txt(g, '气', ax.X(1.3), ax.Y(-4), C.ink, 18, 'center', 'middle', 700);
+    dot(g, ax.X(P.uT), ax.Y(P.ulp), 8, C.gap); pill(g, uPhase(P.uT, P.ulp), clamp(ax.X(P.uT), ax.L + 50, ax.L + ax.pw - 50), ax.Y(P.ulp) - 22, C.gap);
+  },
+  drawB(o) {
+    const g = o.g, ax = axes(g, o.w, o.h, { x0: 0, x1: 3, y0: -6, y1: 4, xl: '', yl: 'ln p 在当前温度', xt: [[0.5, 'β'], [1.5, 'α'], [2.5, '液']] }); const v = [lnp('β', P.uT), lnp('α', P.uT), lnp('L', P.uT)], mn = Math.min(...v);
+    v.forEach((y, i) => { g.fillStyle = y === mn ? C.c2 : C.line; g.fillRect(ax.X(i + 0.2), ax.Y(y), ax.X(0.6) - ax.X(0), ax.Y(-6) - ax.Y(y)); txt(g, y === mn ? '最稳定' : '介稳', ax.X(i + 0.5), ax.Y(y) - 4, y === mn ? C.c2 : C.muted, 12, 'center', 'bottom', 700); });
+  }
+});
+
+// ⑧ 曲线排列规律与克拉佩龙方程
+STEPS.push({
+  tab: ['⑧ 曲线排列与克拉佩龙方程', '水型 · 硫型'],
+  aT: '', aS: '',
+  bT: '冰的熔点随压力的变化(克拉佩龙方程计算)', bS: 'dT/dp = TΔV/ΔH,ΔV = V水 − V冰 < 0',
+  ctl: [['ty8', '物质类型', 0, 1, 1, v => v ? '硫型(熔化膨胀,图 6.14)' : '水型(熔化收缩,图 6.13)'], ['dP8', '冰上加压 / MPa', 0, 200, 1, v => v.toFixed(0)]],
+  lesson: () => { const dTdp = 273.15 * (-1.63e-6) / 6010, dT = dTdp * P.dP8 * 1e6; return `<h3>⑧ 三相点附近曲线的排列规律与${T('克拉佩龙方程')}</h3>
+<p>交汇于三相点的三条平衡曲线遵循两条准则:① 每条曲线越过三相点的延长线必定在另外两条曲线之间;② 同一温度时,三相点附近比容差最大的两相之间的单变量曲线(或其介稳延长线)居中间位置。所以固–液–气三相点只有两种排列方式:</p>
+<div class="chain"><div><b>${T('水型物质')}</b>(图 6.13):固体比容大于液体(熔化时收缩),液–气比容差最大,蒸发线的延长线居中;熔融线 OC 向左倾斜,熔点随压力升高而<b>降低</b>。冰、铋、镓、锗、三氯化铁等少数物质如此。印刷铅字用铅铋合金浇铸,就是利用凝固时体积膨胀充填铸模。三相点是固体能存在的最高温度。</div>
+<div><b>${T('硫型物质')}</b>(图 6.14):固体比容小于液体(熔化时膨胀),升华线居中;OC 向右倾斜,熔点随压力升高而升高。大多数物质如此。三相点是液相作为稳定相存在的最低温度。</div></div>
+<div class="chain"><div class="q">克拉佩龙–克劳修斯方程:dp/dT = ΔH/(T·ΔV)(6.4)</div><div>升华、蒸发:吸热 ΔH &gt; 0,V气 &gt; V固、V液,斜率为正;同一物质 ΔH升华 &gt; ΔH蒸发 ⇒ (dp/dT)升 &gt; (dp/dT)蒸</div><div>熔融:ΔV 很小,斜率很大:<b>(dp/dT)熔 &gt; (dp/dT)升 &gt; (dp/dT)蒸</b>——证明了上面的排列规律</div><div>冰:dT/dp = TΔV/ΔH,ΔV = V水 − V冰 &lt; 0 ⇒ dT/dp &lt; 0,压力升高熔点下降。适用于单元系统任何两相平衡(液–气、固–气、固–液、多晶转变)。</div></div>
+<p><b>计算</b>(ΔH熔 = 6.01 kJ/mol,ΔV = 18.02 × (1/0.9998 − 1/0.9168) = −1.63 cm³/mol):dT/dp = 273.15 × (−1.63×10⁻⁶)/6010 = ${(dTdp * 1e6).toFixed(4)} K/MPa = ${(dTdp * 101325).toFixed(4)} K/atm(与上一步“压力使三相点降低 0.0075 ℃”一致)。加压 ${P.dP8} MPa,熔点约降低 <b>${(-dT).toFixed(2)} K</b>(线性近似)。</p>`; },
+  drawA(o) {
+    const g = o.g, W = o.w, H = o.h, ty = P.ty8; $('aTitle').textContent = ty ? '固相比容小于液相(硫型):升华线居中' : '固相比容大于液相(水型):蒸发线居中'; $('aSub').textContent = '实线 = 稳定平衡线;虚线 = 越过三相点的延长线;竖直虚线 = 等温线,看延长线落在哪两条之间';
+    const ax = axes(g, W, H, { x0: -1, x1: 1, y0: -1, y1: 1, xl: 'T', yl: 'p' }), O = [0, 0], sv = 0.5, ss = 1.3, sm = ty ? 6 : -6;
+    curve(g, x => sv * x + 0.3 * x * x, 0, 1, ax.X, ax.Y, C.c2, 2.6); curve(g, x => ss * x + 0.3 * x * x, -1, 0, ax.X, ax.Y, '#7048E8', 2.6); curve(g, x => sm * x, ty ? 0 : -1 / 6, ty ? 1 / 6 : 0, ax.X, ax.Y, C.accent, 2.6);
+    curve(g, x => sv * x + 0.3 * x * x, -1, 0, ax.X, ax.Y, C.c2, 1.4, [5, 4]); curve(g, x => ss * x + 0.3 * x * x, 0, 1, ax.X, ax.Y, '#7048E8', 1.4, [5, 4]); curve(g, x => sm * x, ty ? -1 / 6 : 0, ty ? 0 : 1 / 6, ax.X, ax.Y, C.accent, 1.4, [5, 4]);
+    dot(g, ax.X(0), ax.Y(0), 5, C.ink); txt(g, 'O', ax.X(0) + 6, ax.Y(0) + 4, C.ink, 13, 'left', 'top', 700); txt(g, '固', ax.X(-0.6), ax.Y(0.5), C.ink, 16, 'center', 'middle', 700); txt(g, '液', ax.X(0.6), ax.Y(0.75), C.ink, 16, 'center', 'middle', 700); txt(g, '气', ax.X(0.4), ax.Y(-0.6), C.ink, 16, 'center', 'middle', 700);
+    txt(g, '蒸发线', ax.X(0.8), ax.Y(0.6), C.c2, 12, 'left', 'bottom', 700); txt(g, '升华线', ax.X(-0.8), ax.Y(-0.85), '#7048E8', 12, 'left', 'bottom', 700); txt(g, 'OC 熔融线', ax.X(ty ? 0.17 : -0.17), ax.Y(0.95), C.accent, 12, ty ? 'left' : 'right', 'top', 700);
+    vline(g, ax, ty ? 0.4 : -0.4, C.muted, [2, 4]);
+  },
+  drawB(o) {
+    const g = o.g, ax = axes(g, o.w, o.h, { x0: 0, x1: 200, y0: -16, y1: 1, xl: '压力 / MPa', yl: '熔点 / ℃' }), dTdp = 273.15 * (-1.63e-6) / 6010 * 1e6;
+    curve(g, p => 0.0099 + dTdp * p, 0, 200, ax.X, ax.Y, C.accent, 2.4); dot(g, ax.X(P.dP8), ax.Y(0.0099 + dTdp * P.dP8), 6, C.gap); txt(g, '(实际冰在 ~210 MPa 附近转变为冰 Ⅲ,这里只用线性近似)', ax.L + 6, ax.T + ax.ph - 6, C.muted, 11, 'left', 'bottom');
+  }
+});
+
+// ⑨ 可逆与不可逆多晶转变
+const RV = { r: { bI: 12, bII: 10, bL: 8, aL: 8 }, i: { bI: 12, bII: 11, bL: 8, aL: 8 } };
+RV.r.aII = RV.r.aL + (RV.r.bII - RV.r.bL) / 1.2; RV.r.aI = RV.r.aII + (RV.r.bI - RV.r.bII) / 0.9;
+RV.i.aI = RV.i.aL + (RV.i.bI - RV.i.bL) / 1.2; RV.i.aII = RV.i.aI - (RV.i.bI - RV.i.bII) / 1.5;
+STEPS.push({
+  tab: ['⑨ 可逆与不可逆多晶转变', '图 6.15、6.16 · 阶段转变定律'],
+  aT: '', aS: '',
+  bT: '阶段转变定律(图 6.16 中在 Tx 温度结晶)', bS: '过冷熔体先析出介稳晶型 Ⅱ,再转变为稳定晶型 Ⅰ',
+  ctl: [['ty9', '类型', 0, 1, 1, v => v ? '不可逆(单向)转变' : '可逆(双向)转变']],
+  tick(dt) { P.t9 = ((P.t9 || 0) + dt * 0.25) % 1.4; },
+  lesson: () => `<h3>⑨ ${T('可逆转变')}与${T('不可逆转变')}</h3>
+<div class="chain"><div><b>可逆(双向)转变</b>(图 6.15):点 1 是晶型 Ⅰ 的熔点(过热晶型 Ⅰ 升华线与过冷熔体蒸发线的交点),T₁;点 2 是晶型 Ⅱ 的熔点,T₂;点 3 是 Ⅰ、Ⅱ 的多晶转变点,T₃。晶型 Ⅰ 加热到 T₃ 变成晶型 Ⅱ,冷却时晶型 Ⅱ 在 T₃ 又变回晶型 Ⅰ;继续加热到 T₂ 以上熔融:<b>晶型 Ⅰ ⇌ 晶型 Ⅱ ⇌ 熔体</b>。原因:低于 T₃ 时 Ⅰ 稳定、Ⅱ 介稳;高于 T₃ 时相反,介稳晶型总要自发转变为稳定晶型。特点:<b>多晶转变温度低于两种晶型的熔点</b>。SiO₂ 各变体之间的转变大部分属此类。</div>
+<div><b>不可逆(单向)转变</b>(图 6.16):点 3 是两晶型升华线<b>延长线</b>的交点,实际上得不到,因为晶体不能过热超过其熔点。晶型 Ⅱ 的蒸气压不论高温低温都比晶型 Ⅰ 高,始终处于介稳状态,随时有向 Ⅰ 转变的倾向。加热晶型 Ⅰ 到 T₁ 熔融,冷却到 T₁ 又结晶为 Ⅰ;要得到晶型 Ⅱ 必须让熔体过冷,而不能由晶型 Ⅰ 直接加热得到:<b>晶型 Ⅱ → 晶型 Ⅰ ⇌ 熔体</b>。特点:<b>多晶转变温度高于两种晶型的熔点</b>。</div>
+<div><b>${T('阶段转变定律')}</b>:介稳态向稳定态转变往往不是直接完成的,而要先依次经过中间介稳态。在任意温度 Tx(图 6.16),真正稳定的是蒸气压最小的晶型 Ⅰ,但从过冷液体结晶时先析出介稳的晶型 Ⅱ,再由 Ⅱ 转变成 Ⅰ。Ⅱ → Ⅰ 转变快,立即得到稳定的 Ⅰ;转变慢,则晶型 Ⅱ 在快速冷却中被过冷,常温下保持介稳——这就是硅砖中常含有鳞石英和方石英、水泥熟料中含有 β-C₂S 的原因。</div></div>`,
+  drawA(o) {
+    const g = o.g, r = P.ty9 ? RV.i : RV.r; $('aTitle').textContent = P.ty9 ? '具有不可逆多晶转变的单元系统相图(图 6.16,示意)' : '具有可逆多晶转变的单元系统相图(图 6.15,示意)'; $('aSub').textContent = '实线 = 稳定;虚线 = 介稳;1、2 = 晶型 Ⅰ、Ⅱ 的熔点;3 = 多晶转变点';
+    const ax = axes(g, o.w, o.h, { x0: 0.7, x1: 1.6, y0: -6, y1: 3, xl: 'T(相对)', yl: 'ln p' }), f = (a, b) => t => a - b / t, I = f(r.aI, r.bI), II = f(r.aII, r.bII), L = f(r.aL, r.bL), x13 = (r.aI - r.aL) > 0 ? (r.bI - r.bL) / (r.aI - r.aL) : 1, x2 = (r.bII - r.bL) / (r.aII - r.aL), x3 = (r.bI - r.bII) / (r.aI - r.aII);
+    if (!P.ty9) { curve(g, I, 0.7, x3, ax.X, ax.Y, '#1C7ED6', 2.6); curve(g, II, x3, x2, ax.X, ax.Y, '#E67700', 2.6); curve(g, L, x2, 1.6, ax.X, ax.Y, C.c2, 2.6); curve(g, I, x3, x13, ax.X, ax.Y, '#1C7ED6', 1.4, [5, 4]); curve(g, II, 0.7, x3, ax.X, ax.Y, '#E67700', 1.4, [5, 4]); curve(g, L, x13, x2, ax.X, ax.Y, C.c2, 1.4, [5, 4]); }
+    else { curve(g, I, 0.7, x13, ax.X, ax.Y, '#1C7ED6', 2.6); curve(g, L, x13, 1.6, ax.X, ax.Y, C.c2, 2.6); curve(g, II, 0.7, x2, ax.X, ax.Y, '#E67700', 1.4, [5, 4]); curve(g, L, x2, x13, ax.X, ax.Y, C.c2, 1.4, [5, 4]); curve(g, I, x13, x3, ax.X, ax.Y, '#1C7ED6', 1, [2, 4]); curve(g, II, x2, x3, ax.X, ax.Y, '#E67700', 1, [2, 4]); vline(g, ax, 0.85, C.muted, [3, 4]); txt(g, 'Tx', ax.X(0.85), ax.T + ax.ph - 4, C.muted, 12, 'center', 'bottom', 700); }
+    [[1, x13, I(x13)], [2, x2, II(x2)], [3, x3, I(x3)]].forEach(([l, t, y]) => { if (t > 1.6) return; dot(g, ax.X(t), ax.Y(y), 5, C.ink); txt(g, String(l), ax.X(t) + 6, ax.Y(y) + 2, C.ink, 13, 'left', 'top', 700); });
+    txt(g, '晶型 Ⅰ', ax.X(0.75), ax.Y(I(0.75)) + 8, '#1C7ED6', 12, 'left', 'top', 700); txt(g, '晶型 Ⅱ', ax.X(0.75), ax.Y(II(0.75)) - 8, '#E67700', 12, 'left', 'bottom', 700); txt(g, '熔体', ax.X(1.55), ax.Y(L(1.55)) + 8, C.c2, 12, 'right', 'top', 700);
+    txt(g, P.ty9 ? '转变点 3 高于两晶型熔点 1、2' : '转变点 3 低于两晶型熔点 1、2', ax.L + 8, ax.T + 4, C.gap, 13, 'left', 'top', 700);
+  },
+  drawB(o) {
+    const g = o.g, W = o.w, H = o.h, u = P.t9 || 0, lv = [['过冷熔体', 0.15, C.c2], ['介稳晶型 Ⅱ', 0.5, '#E67700'], ['稳定晶型 Ⅰ', 0.85, '#1C7ED6']];
+    lv.forEach(([l, y, c]) => { g.strokeStyle = c; g.lineWidth = 3; g.beginPath(); g.moveTo(W * 0.15, H * y + 20); g.lineTo(W * 0.85, H * y + 20); g.stroke(); txt(g, l, W * 0.15, H * y + 14, c, 13, 'left', 'bottom', 700); });
+    const k = u < 0.5 ? 0 : u < 0.9 ? 1 : 2, yb = k === 0 ? lerp(0.15, 0.5, ease(u / 0.5)) : k === 1 ? lerp(0.5, 0.85, ease((u - 0.5) / 0.4)) : 0.85; sphere(g, W * 0.5, H * yb + 8, 11, k < 1 ? C.c2 : k < 2 ? '#E67700' : '#1C7ED6', 1);
+    txt(g, '能量 ↓', W * 0.92, H * 0.5, C.muted, 12, 'center', 'middle', 700);
+  }
+});
+
+// ⑩ SiO₂ 系统相图
+// 稳定温度区间(常压,有矿化剂)
+const SI = [['β 石英', 0, 573, 0], ['α 石英', 573, 870, 0], ['α 鳞石英', 870, 1470, 1], ['α 方石英', 1470, 1713, 2], ['熔体', 1713, 1900, 3]];
+const SImeta = [['γ 鳞石英', 0, 117, 1], ['β 鳞石英', 117, 163, 1], ['β 方石英', 0, 180, 2], ['α 石英(过热)', 870, 1600, 0], ['α 鳞石英(过热)', 1470, 1670, 1]];
+function siPath(md, Tq, heating) {
+  if (md === 0) { for (const s of SI) if (Tq < s[2]) return s[0]; return '熔体'; }
+  if (md === 1) { if (heating) { if (Tq < 573) return 'β 石英'; if (Tq < 1600) return 'α 石英(过热)'; return '熔体(1600 ℃ 熔融)'; } }
+  if (md === 2) { if (Tq < 573) return 'β 石英'; if (Tq < 1200) return 'α 石英'; if (Tq < 1350) return '偏方石英(介稳)'; if (Tq < 1400) return '方石英(介稳)'; if (Tq < 1470) return 'α 鳞石英(矿化剂作用下)'; return 'α 方石英'; }
+  // md 3 冷却
+  if (Tq > 1713) return '熔体'; if (Tq > 1470) return 'α 方石英'; if (Tq > 180) return 'α 方石英(冷却不够慢,未转变)'; return 'β 方石英(介稳,保存至室温)';
+}
+STEPS.push({
+  tab: ['⑩ SiO₂ 系统相图', '七种晶型 · 硅砖 · 压电石英'],
+  aT: 'SiO₂ 各变体的稳定温度区间(常压、有矿化剂;按芬奈相图)', aS: '粗色条 = 稳定区间;细虚条 = 介稳存在;红线 = 当前温度',
+  bT: 'SiO₂ 多晶转变时的体积效应(表 6.1,%)', bS: '一级(重建性)转变体积变化大但很慢;二级(位移性)转变体积变化小但很快',
+  ctl: [['md10', '过程', 0, 3, 1, v => ['平衡加热', '快速加热', '硅砖烧成实际过程', '方石英快速冷却'][v]]],
+  btn: [['从头播放', () => { P.sp10 = 0; }]],
+  tick(dt) { P.sp10 = (P.sp10 + dt * 0.09) % 1.15; },
+  lesson: () => { const heating = P.md10 !== 3, Tq = heating ? lerp(20, 1800, Math.min(1, P.sp10)) : lerp(1800, 20, Math.min(1, P.sp10)); return `<h3>⑩ SiO₂ 系统相图</h3>
+<p>SiO₂ 是具有复杂多晶转变的典型氧化物:石英砂是玻璃、陶瓷、耐火材料的基本原料;石英玻璃做光学仪器和坩埚;以鳞石英为主晶相的硅砖是重要的高温材料;β 石英做压电晶体。常压且有矿化剂时有 7 种晶型,分 3 个系列:α、β 石英;α、β、γ 鳞石英;α、β 方石英。</p>
+<div class="chain"><div><b>${T('一级变体间的转变')}</b>:不同系列(石英、鳞石英、方石英、熔体)之间,结构差别显著,要破坏原有结构重建,速度非常缓慢,从晶体表面逐渐向内进行;要加快必须加矿化剂。所以高温型变体常以介稳态在常温存在。</div><div><b>${T('二级变体间的转变')}</b>:同系列 α、β、γ 之间,结构差别不大,只有原子位移和 Si–O–Si 键角变化,转变迅速、可逆,在全部晶体内同时发生。精确测定表明突变点并不存在,常是持续转变,且有滞后(加热的结束温度比冷却的开始温度略高),这是由缺陷引起的:结构越完整,转变温度越高、范围越窄,但滞后越大。</div></div>
+<p><b>相图读法</b>(芬奈:长时间加热细石英粉、加 Na₂WO₄·H₂O 矿化剂):573 ℃ 以下只有 β 石英稳定;573 ℃ β 石英很快变为 α 石英;α 石英到 870 ℃ 应转变为 α 鳞石英,但这类转变慢,加热快时会过热,到 1600 ℃ 熔融;平衡条件下 α 鳞石英一直稳定到 1470 ℃ 转变为 α 方石英,否则也将过热,1670 ℃ 熔融;α 方石英 1713 ℃ 熔融。α 鳞石英、α 方石英冷却不够慢时转变为各自的低温型(β、γ 鳞石英,β 方石英),虽介稳但转变极慢,能长期保持。SiO₂ 蒸气压极小(1727 ℃ 时 0.1 Pa),图中纵轴只表示趋势;纯 SiO₂ 没有鳞石英(只有微量杂离子时才形成),石英 → 方石英在 1025 ℃。</p>
+<p><b>实际过程与相图的偏差</b>:制硅砖时 β 石英并不依次变为 α 石英 → α 鳞石英 → α 方石英,而是在 1200~1350 ℃ 直接从 α 石英变为介稳的偏方石英;有矿化剂时继续加热到 1400~1470 ℃ 才变为 α 鳞石英,1470 ℃ 以上变为 α 方石英。原因:石英与方石英结构更相似,变为方石英不需要硅氧四面体绕对称轴回转,而变为鳞石英必须回转,所以前者快得多。</p>
+<p><b>应用 1:硅质耐火材料</b>(97%~98% 石英 + 2%~3% CaO):高低温型转变中方石英体积变化最大(2.8%),石英次之(0.82%),鳞石英最小(0.2%),所以希望硅砖中鳞石英尽量多、方石英尽量少。原则:(a)以鳞石英为主晶相,烧成温度在 870~1470 ℃ 间选中间偏高,长时间保温并加矿化剂(Fe、Mn、Ca 的氧化物在 1000 ℃ 左右产生 5%~7% 液相,方石英在易熔铁硅酸盐中溶解度比鳞石英大,于是石英、方石英不断溶解,鳞石英不断析出);(b)烧成后降温可加快,按 α → β → γ 鳞石英变化;(c)烤窑时在 120、163、230、573 ℃ 附近要缓慢,573 ℃ 以后可加快;(d)适宜在 870~1470 ℃ 使用。573 ℃ 和 1200~1350 ℃ 附近必须谨慎控制升降温速度,防止“爆裂”。</p>
+<p><b>应用 2:压电石英</b>:有对称中心的点群没有压电性。α 方石英点群 m3m 有对称中心;β 石英点群 32 没有,所以有压电性。提拉法在 1713 ℃ 附近得到的是 α 方石英,冷却得 β 方石英(点群 222 虽有压电性,但 α → β 方石英 ΔV = 2.8% 易开裂,而且是亚稳相)。所以用<b>水热合成法</b>直接培养 β 石英:高压釜内 40530 kPa,稀 NaHCO₃ 溶液,底部无定形 SiO₂ 碎块约 400 ℃ 溶解度大,随热对流升到约 380 ℃ 的上部过饱和,在籽晶上长成单晶。温度在 573 ℃ 以下(α–β 石英转变线几乎直立并略向高温偏斜),得到的一定是常温最稳定、压电性良好的 β 石英。</p>
+<p><b>当前</b>:${Tq.toFixed(0)} ℃ → <b>${siPath(P.md10, Tq, heating)}</b></p>`; },
+  drawA(o) {
+    const g = o.g, ax = axes(g, o.w, o.h, { x0: 0, x1: 1900, y0: 0, y1: 4, xl: '温度 / ℃', yl: '', xt: [[0, '0'], [573, '573'], [870, '870'], [1470, '1470'], [1713, '1713']] }), rows = ['石英', '鳞石英', '方石英', '熔体'], cols = ['#1C7ED6', '#E67700', '#7048E8', C.c2];
+    rows.forEach((r, i) => txt(g, r, ax.L + 4, ax.Y(3.6 - i), cols[i], 13, 'left', 'bottom', 700));
+    SImeta.forEach(([l, a, b, row]) => { const y = ax.Y(3.25 - row); g.strokeStyle = cols[row]; g.setLineDash([4, 4]); g.lineWidth = 2; g.beginPath(); g.moveTo(ax.X(a), y); g.lineTo(ax.X(b), y); g.stroke(); g.setLineDash([]); txt(g, l, ax.X((a + b) / 2), y + 4, cols[row], 10.5, 'center', 'top'); });
+    SI.forEach(([l, a, b, row]) => { const y = ax.Y(3.25 - row); g.fillStyle = cols[row]; g.globalAlpha = .7; g.fillRect(ax.X(a), y - 8, ax.X(b) - ax.X(a), 16); g.globalAlpha = 1; txt(g, l, ax.X((a + b) / 2), y - 10, C.ink, 12, 'center', 'bottom', 700); });
+    const heating = P.md10 !== 3, Tq = heating ? lerp(20, 1800, Math.min(1, P.sp10)) : lerp(1800, 20, Math.min(1, P.sp10)); vline(g, ax, Tq, C.gap); pill(g, siPath(P.md10, Tq, heating), clamp(ax.X(Tq), ax.L + 90, ax.L + ax.pw - 90), ax.T + ax.ph - 14, C.gap);
+  },
+  drawB(o) {
+    const g = o.g, d = [['α石英→α鳞石英', 16.0, 1], ['α石英→α方石英', 15.4, 1], ['α石英→石英玻璃', 15.5, 1], ['石英玻璃→α方石英', -0.9, 1], ['β→α 石英 573℃', 0.82, 2], ['γ→β 鳞石英 117℃', 0.2, 2], ['β→α 鳞石英 163℃', 0.2, 2], ['β→α 方石英 150℃', 2.8, 2]], ax = axes(g, o.w, o.h, { x0: 0, x1: 8, y0: -2, y1: 17, xl: '', yl: '体积效应 / %', xt: d.map((q, i) => [i + 0.5, String(i + 1)]) });
+    d.forEach(([l, v, k], i) => { g.fillStyle = k === 1 ? '#7048E8' : C.gap; g.globalAlpha = .6; g.fillRect(ax.X(i + 0.15), ax.Y(Math.max(0, v)), ax.X(0.7) - ax.X(0), Math.abs(ax.Y(v) - ax.Y(0))); g.globalAlpha = 1; txt(g, (v > 0 ? '+' : '') + v, ax.X(i + 0.5), ax.Y(Math.max(0, v)) - 3, C.ink, 11, 'center', 'bottom', 700); });
+    d.forEach(([l], i) => txt(g, `${i + 1}. ${l}`, ax.L + ax.pw - 4, ax.T + 4 + i * 15, i < 4 ? '#7048E8' : C.gap, 10.5, 'right', 'top', 700));
+  }
+});
+
+// ⑪ C₂S 系统相图
+function c2s(md, Tq) { if (Tq > 1425) return 'α-C₂S'; if (Tq > 1160) return 'α′H-C₂S'; if (md === 0) { if (Tq > 725) return 'α′L-C₂S'; return 'γ-C₂S(平衡慢冷)'; } if (Tq > 670) return 'α′L-C₂S'; if (md === 2) return 'β-C₂S(稳定剂固溶,长期保存)'; if (md === 1) return 'β-C₂S(急冷保存的介稳态)'; return ''; }
+STEPS.push({
+  tab: ['⑪ C₂S 系统相图', '水泥熟料的粉化'],
+  aT: '', aS: '',
+  bT: 'α′L、β、γ-C₂S 的结构与特性(表 6.2)', bS: 'α′L 与 β 很相近,与 γ 相差较大',
+  ctl: [['md11', '冷却方式', 0, 3, 1, v => ['平衡慢冷', '急冷', '加稳定剂(P₂O₅、Cr₂O₃、V₂O₅、BaO、Mn₂O₃)', '一般冷却(β → γ 粉化)'][v]]],
+  btn: [['从头冷却', () => { P.c11 = 0; }]],
+  tick(dt) { P.c11 = Math.min(1.25, (P.c11 || 0) + dt * 0.12); },
+  lesson: () => `<h3>⑪ C₂S(2CaO·SiO₂)系统相图</h3>
+<p>C₂S 是硅酸盐水泥熟料的重要矿物,碱性矿渣、石灰质耐火材料中也大量存在。它有 α、α′H、α′L、β、γ 五种晶型(α′H ⇌ α′L 约 1160 ℃),常温稳定相是 γ-C₂S,介稳相是 β-C₂S。</p>
+<div class="chain"><div>加热:γ → α′L → α′H → α;冷却:α → α′H → α′L → β → γ</div><div>α′L 平衡冷却时应在 725 ℃ 转变为 γ,但通常过冷到 670 ℃ 左右转变为 β——因为 α′L 与 β 结构、性质非常相近(c 轴相近,a、b 轴接近倍数关系;X 射线强线 d 值、密度、光学指数都接近),转变容易;而与 γ(橄榄石结构)相差较大。</div><div>β 能量高于 γ,处于介稳状态,从 525 ℃ 开始有自发转变为 γ 的趋势,这一转变是<b>不可逆</b>的。</div></div>
+<p><b>生产意义</b>:β-C₂S 有胶凝性,γ-C₂S 没有;β → γ 时体积膨胀约 9%,使 C₂S 晶体粉碎,熟料<b>粉化</b>,水泥质量下降。防止办法:(1)<b>急冷</b>,使 β 来不及转变为 γ,以过冷的介稳状态保存;(2)加入少量<b>稳定剂</b>(P₂O₅、Cr₂O₃、V₂O₅、BaO、Mn₂O₃ 等),溶入 β-C₂S 晶格形成固溶体,稳定晶格,常温下长期存在。</p>`,
+  drawA(o) {
+    const g = o.g, W = o.w, H = o.h, u = Math.min(1, P.c11 || 0), Tq = lerp(1500, 20, u), md = P.md11; $('aTitle').textContent = '冷却过程中 C₂S 晶型的变化(图 6.19 思路)'; $('aSub').textContent = '左:温度刻度与转变点;右:晶粒示意';
+    const ax = { L: 60, T: 14, h: H - 30 }, Y = t => ax.T + (1500 - t) / 1480 * ax.h;
+    g.strokeStyle = C.ink; g.lineWidth = 2; g.beginPath(); g.moveTo(ax.L, ax.T); g.lineTo(ax.L, ax.T + ax.h); g.stroke();
+    [[1425, 'α ⇌ α′H 1425 ℃'], [1160, 'α′H ⇌ α′L 1160 ℃'], [725, 'α′L → γ(平衡)725 ℃'], [670, 'α′L → β(过冷)≈670 ℃'], [525, 'β → γ 开始 525 ℃']].forEach(([t, l]) => { g.strokeStyle = C.line; g.beginPath(); g.moveTo(ax.L - 6, Y(t)); g.lineTo(ax.L + 6, Y(t)); g.stroke(); txt(g, l, ax.L + 10, Y(t), C.ink, 11.5, 'left', 'middle', 700); });
+    dot(g, ax.L, Y(Tq), 7, C.gap); txt(g, `${Tq.toFixed(0)} ℃`, ax.L - 10, Y(Tq), C.gap, 12, 'right', 'middle', 700);
+    let ph = c2s(md === 3 ? 1 : md, Tq), broken = false; if (md === 3 && Tq < 525) { ph = 'γ-C₂S(β 转变为 γ,体积 +9%,粉化)'; broken = true; }
+    const cx = W * 0.72, cy = H * 0.5, R = Math.min(W * 0.2, H * 0.35), r = (q => () => ((q = (q * 1664525 + 1013904223) >>> 0) / 4294967296))(4), col = ph.startsWith('γ') ? C.muted : ph.startsWith('β') ? C.c2 : '#E67700';
+    for (let i = 0; i < 26; i++) { const a = r() * TAU, d = Math.sqrt(r()) * R, sc = broken ? 1.15 : 1, x = cx + Math.cos(a) * d * sc + (broken ? (r() - 0.5) * 16 : 0), y = cy + Math.sin(a) * d * sc + (broken ? (r() - 0.5) * 16 : 0); g.fillStyle = col; g.globalAlpha = .7; g.beginPath(); for (let q = 0; q < 6; q++) { const aa = q * PI / 3 + i, rr = broken ? 4 + r() * 6 : 14; g.lineTo(x + rr * Math.cos(aa), y + rr * Math.sin(aa)); } g.closePath(); g.fill(); g.globalAlpha = 1; }
+    pill(g, ph, cx, cy + R + 22, col);
+  },
+  drawB(o) {
+    const g = o.g, W = o.w, H = o.h, rows = [['晶型', '结构类型', '轴长 a/b/c', '密度'], ['α′L', '似低温型 K₂SO₄', '18.80/11.07/6.85', '3.14'], ['β', '似低温型 K₂SO₄', '9.28/5.48/6.76', '3.20'], ['γ', '橄榄石结构', '5.091/6.782/11.371', '2.94']];
+    rows.forEach((r, i) => r.forEach((c, j) => txt(g, c, 10 + j * W * 0.245, 20 + i * H * 0.2, i ? (j === 0 ? C.accent : C.ink) : C.muted, i ? 12 : 11.5, 'left', 'middle', i === 0 || j === 0 ? 700 : 400)));
+    txt(g, 'γ 的密度最小 → β → γ 体积膨胀 ≈ 9%', 10, H - 12, C.gap, 12.5, 'left', 'bottom', 700);
+  }
+});
+
+// ⑫ ZrO₂ 系统相图
+STEPS.push({
+  tab: ['⑫ ZrO₂ 系统相图', '相变增韧'],
+  aT: '', aS: '',
+  bT: '', bS: '',
+  ctl: [['md12', '内容', 0, 2, 1, v => ['多晶转变与热膨胀滞后', '完全稳定 ZrO₂', '部分稳定 ZrO₂(PSZ)相变增韧'][v]]],
+  tick(dt) { P.z12 = ((P.z12 || 0) + dt * 0.12) % 2; },
+  lesson: () => `<h3>⑫ ZrO₂ 系统相图</h3>
+<p>ZrO₂ 的应用:① 最耐高温的氧化物之一,熔点 2680 ℃,热化学稳定性好,可做熔炼钾、钠、铝、铁等的坩埚;② 高温固体电解质,做氧敏传感器,利用高温导电性做发热元件;③ 无线电陶瓷,在高温结构陶瓷中起增韧作用。</p>
+<div class="chain"><div class="q">单斜 ZrO₂ ⇌(加热 1200 ℃ / 冷却 1000 ℃)四方 ZrO₂ ⇌(2370 ℃)立方 ZrO₂</div><div>加热到近 1200 ℃ 单斜变四方(受杂质影响),伴有约 <b>5% 的体积收缩</b>和 5936 J/mol 的吸热效应;转变可逆而且很快。加热时 ~1200 ℃,冷却时 ~1000 ℃ 才转回——多晶转变常见的<b>滞后</b>现象(图 6.21 热膨胀曲线、图 6.5 差热曲线)。</div></div>
+<p><b>完全稳定 ZrO₂</b>:晶型转化伴有较大体积变化,纯 ZrO₂ 制品加热或冷却时会开裂。向 ZrO₂(含量 &gt; 99%)中加入 6%~8% CaO 或 15% Y₂O₃(也可用 MgO、La₂O₃、CeO₂、ThO₂ 等,最广的是 CaO、Y₂O₃),使其稳定成立方固溶体,不再出现单斜相,防止开裂。</p>
+<p><b>${T('部分稳定氧化锆')}(PSZ)</b>:加 CaO、Y₂O₃ 在高温合成稳定的立方 ZrO₂,再在四方相稳定的温度范围内热处理,析出微细四方晶,得到立方 + 四方两相陶瓷。<b>增韧机理</b>:受外力时微裂纹尖端附近产生张应力,松弛了四方相所受的压应力,裂纹表面一层四方相转变为单斜相;相变产生约 5% 的体积膨胀和剪切应变,均导致压应力,不仅抵消外力造成的张应力,而且阻止进一步相变;相变时裂纹尖端的能量被吸收,裂纹不能再扩展到前方的压应力区,扩展停止,从而提高了断裂韧性和强度。</p>`,
+  drawA(o) {
+    const g = o.g, W = o.w, H = o.h, m = P.md12, u = P.z12 || 0;
+    if (m === 0) { $('aTitle').textContent = 'ZrO₂ 的热膨胀曲线(图 6.21 思路):加热、冷却往返一次'; $('aSub').textContent = '单斜 → 四方体积收缩约 5%(线收缩约 1.6%)'; const ax = axes(g, W, H, { x0: 0, x1: 1500, y0: 0, y1: 1.6, xl: '温度 / ℃', yl: 'ΔL/L / %' }), hh = t => 0.0011 * t - (t > 1200 ? 0.6 : 0), cc = t => 0.0011 * t - (t > 1000 ? 0.6 : 0); curve(g, hh, 0, 1500, ax.X, ax.Y, C.c2, 2.2); curve(g, cc, 0, 1500, ax.X, ax.Y, '#7048E8', 2.2, [5, 4]); const heat = u < 1, t = heat ? u * 1500 : (2 - u) * 1500, y = heat ? hh(t) : cc(t); dot(g, ax.X(t), ax.Y(y), 7, C.gap); txt(g, heat ? '加热' : '冷却', ax.X(t) + 10, ax.Y(y) - 8, C.gap, 13, 'left', 'bottom', 700); txt(g, '1200 ℃(加热)', ax.X(1200), ax.Y(hh(1199)) - 6, C.c2, 11.5, 'center', 'bottom', 700); txt(g, '1000 ℃(冷却)', ax.X(1000), ax.Y(cc(999)) - 6, '#7048E8', 11.5, 'center', 'bottom', 700); }
+    else if (m === 1) { $('aTitle').textContent = 'ZrO₂ 相图(图 6.20)与稳定化'; $('aSub').textContent = '加入 6%~8% CaO 或 15% Y₂O₃ 后,从高温到室温都是立方固溶体'; const ax = axes(g, W, H, { x0: 0, x1: 3000, y0: 0, y1: 3, xl: '温度 / ℃', yl: '', xt: [[1000, '1000'], [1200, '1200'], [2370, '2370'], [2680, '2680']] }); [['单斜', 0, 1100, '#1C7ED6'], ['四方', 1100, 2370, '#E67700'], ['立方', 2370, 2680, '#7048E8'], ['熔体', 2680, 3000, C.c2]].forEach(([l, a, b, c]) => { g.fillStyle = c; g.globalAlpha = .6; g.fillRect(ax.X(a), ax.Y(2.3), ax.X(b) - ax.X(a), 30); g.globalAlpha = 1; txt(g, l, ax.X((a + b) / 2), ax.Y(2.3) + 15, '#fff', 13, 'center', 'middle', 700); }); txt(g, '纯 ZrO₂', ax.L + 4, ax.Y(2.3) - 6, C.ink, 12, 'left', 'bottom', 700); g.fillStyle = '#7048E8'; g.globalAlpha = .6; g.fillRect(ax.X(0), ax.Y(1.2), ax.X(2600) - ax.X(0), 30); g.globalAlpha = 1; txt(g, '立方 ZrO₂ 固溶体(完全稳定)', ax.X(1300), ax.Y(1.2) + 15, '#fff', 13, 'center', 'middle', 700); txt(g, '+ CaO / Y₂O₃', ax.L + 4, ax.Y(1.2) - 6, C.ink, 12, 'left', 'bottom', 700); }
+    else { $('aTitle').textContent = 'PSZ 相变增韧:裂纹尖端的四方 → 单斜相变'; $('aSub').textContent = '橙 = 四方颗粒;蓝 = 已转变的单斜颗粒(体积膨胀,产生压应力);红线 = 裂纹'; const L = Math.min(1, u) * W * 0.55, r = (q => () => ((q = (q * 1664525 + 1013904223) >>> 0) / 4294967296))(12); g.fillStyle = '#E9ECEF'; g.fillRect(0, 0, W, H);
+      for (let i = 0; i < 90; i++) { const x = r() * W, y = r() * H, d = Math.hypot(Math.max(0, x - L), y - H / 2), tr = x < L + 30 && d < 40; g.fillStyle = tr ? '#1C7ED6' : '#E67700'; g.beginPath(); g.arc(x, y, tr ? 7 : 6, 0, TAU); g.fill(); }
+      g.strokeStyle = '#E03131'; g.lineWidth = 3; g.beginPath(); g.moveTo(0, H / 2); for (let x = 0; x <= L; x += 8) g.lineTo(x, H / 2 + Math.sin(x * 0.3) * 3); g.stroke(); g.strokeStyle = C.accent; g.setLineDash([4, 4]); g.beginPath(); g.ellipse(L / 2 + 15, H / 2, L / 2 + 30, 42, 0, 0, TAU); g.stroke(); g.setLineDash([]); txt(g, '相变区:压应力把裂纹“夹住”', W * 0.6, H * 0.15, C.ink, 13, 'left', 'middle', 700); if (u >= 1) txt(g, '裂纹扩展停止', L + 10, H / 2 + 50, C.gap, 13, 'left', 'top', 700); }
+  },
+  drawB(o) {
+    const g = o.g, W = o.w, H = o.h, m = P.md12; $('bTitle').textContent = ['ZrO₂ 的三方面应用', '稳定剂', '增韧的能量账'][m];
+    const t = [['最耐高温的氧化物之一(熔点 2680 ℃)', '高温固体电解质:氧敏传感器、发热元件', '无线电陶瓷、结构陶瓷增韧'], ['CaO 6%~8%', 'Y₂O₃ 15%', '也可用 MgO、La₂O₃、CeO₂、ThO₂'], ['裂纹尖端张应力 → 四方相失去约束', '四方 → 单斜:体积 +5% → 压应力', '吸收裂纹扩展所需能量 → 韧性、强度提高']][m];
+    t.forEach((s, i) => txt(g, `${i + 1}. ${s}`, 12, H * (0.22 + i * 0.25), C.ink, 13, 'left', 'middle', 700));
+  }
+});
+
+// ⑬ 金刚石与硫的相图
+// 硫:ln p = a − b/T(K);正交 R、单斜 M、液 L
+const SU = { bL: 5000, bM: 6000, bR: 6240, aL: 13.87 }; SU.aM = SU.aL + (SU.bM - SU.bL) / 393.15; SU.aR = SU.aM + (SU.bR - SU.bM) / 368.65;
+const sLg = (ph, tc) => { const Tk = tc + 273.15, a = ph === 'R' ? SU.aR : ph === 'M' ? SU.aM : SU.aL, b = ph === 'R' ? SU.bR : ph === 'M' ? SU.bM : SU.bL; return (a - b / Tk) / Math.LN10; };
+STEPS.push({
+  tab: ['⑬ 金刚石与硫的相图', '高温高压 · 两种硫'],
+  aT: '', aS: '',
+  bT: '', bS: '',
+  ctl: [['md13', '相图', 0, 1, 1, v => ['碳(高温高压,图 6.22,示意)', '硫(图 6.23,示意)'][v]]],
+  lesson: () => `<h3>⑬ 金刚石与硫的相图</h3>
+<p><b>金刚石</b>:石墨和金刚石都是碳的变体。金刚石是自然界最硬的物质,广泛用于研磨、抛光、切割、钻探,与冶金、石油、机械、光学仪器、电子工业、空间技术等密切相关。天然金刚石资源很少,人造金刚石出现后才得到广泛应用。由碳的高温高压相图可见,要得到稳定的金刚石,须用高温高压技术由石墨转变;有金属催化剂(如钴)时可大大加速这种转变。常压下的金刚石其实是介稳相——又一个“介稳态有用”的例子。</p>
+<p><b>硫</b>:有正交硫和单斜硫两种变体。相图分正交硫、单斜硫、硫蒸气和液态硫 4 个相区(P = 1,C = 1,F = 2);两相平衡线 AO、OB、BE、OC、BC、CD 上 P = 2,F = 1;O、B、C 为三相点,F = 0。虚线为介稳两相平衡线。b 是正交硫、液态硫、蒸气的介稳三相点,此时正交硫和液态硫都处于介稳态,蒸气压比单斜硫高;b 点是正交硫的亚稳熔点,比稳定晶型的熔点低。各点温度:O 点 95.5 ℃,B 点 120 ℃,b 点 115 ℃,C 点 151 ℃(130.506 MPa)。</p>
+<p>正交硫 ⇌ 单斜硫的转变温度(95.5 ℃)低于两者的熔点(115 ℃、120 ℃),属于第 ⑨ 步的<b>可逆多晶转变</b>。</p>`,
+  drawA(o) {
+    const g = o.g, W = o.w, H = o.h;
+    if (P.md13 === 0) { $('aTitle').textContent = '碳的高温高压相图(示意)'; $('aSub').textContent = '阴影 = 用金属催化剂(Co、Ni 等)合成金刚石的大致条件'; const ax = axes(g, W, H, { x0: 0, x1: 6000, y0: 0, y1: 20, xl: '温度 / K', yl: '压力 / GPa' }), gd = Tk => 1.7 + 0.00225 * Tk;
+      poly(g, [[ax.X(1400), ax.Y(gd(1400))], [ax.X(2200), ax.Y(gd(2200))], [ax.X(2200), ax.Y(7.5)], [ax.X(1400), ax.Y(7.5)]], '#E67700', .25); curve(g, gd, 0, 4800, ax.X, ax.Y, C.accent, 2.6); g.strokeStyle = C.c2; g.lineWidth = 2.6; g.beginPath(); g.moveTo(ax.X(4500), ax.Y(0)); g.lineTo(ax.X(4800), ax.Y(gd(4800))); g.lineTo(ax.X(5600), ax.Y(20)); g.stroke();
+      txt(g, '石墨', ax.X(2500), ax.Y(3), C.ink, 18, 'center', 'middle', 700); txt(g, '金刚石', ax.X(1500), ax.Y(14), C.ink, 18, 'center', 'middle', 700); txt(g, '液态碳', ax.X(5600), ax.Y(5), C.ink, 16, 'center', 'middle', 700); txt(g, '催化合成', ax.X(1800), ax.Y(6.2), '#E67700', 12, 'center', 'middle', 700); dot(g, ax.X(300), ax.Y(0.1), 6, C.gap); txt(g, '常温常压(金刚石介稳)', ax.X(300) + 8, ax.Y(0.1) - 6, C.gap, 12, 'left', 'bottom', 700); }
+    else { $('aTitle').textContent = '硫的相图(示意,纵轴 lg p)'; $('aSub').textContent = '实线 = 稳定平衡;虚线 = 介稳平衡'; const ax = axes(g, W, H, { x0: 70, x1: 170, y0: -2, y1: 9, xl: '温度 / ℃', yl: 'lg(p,示意)' }), yO = sLg('R', 95.5), yB = sLg('L', 120), yb = sLg('L', 115), yC = Math.log10(1.30506e8);
+      curve(g, t => sLg('R', t), 70, 95.5, ax.X, ax.Y, '#1C7ED6', 2.6); curve(g, t => sLg('M', t), 95.5, 120, ax.X, ax.Y, '#E67700', 2.6); curve(g, t => sLg('L', t), 120, 170, ax.X, ax.Y, C.c2, 2.6); curve(g, t => sLg('R', t), 95.5, 115, ax.X, ax.Y, '#1C7ED6', 1.3, [5, 4]); curve(g, t => sLg('L', t), 115, 120, ax.X, ax.Y, C.c2, 1.3, [5, 4]);
+      g.strokeStyle = C.ink; g.lineWidth = 2.4; g.beginPath(); g.moveTo(ax.X(95.5), ax.Y(yO)); g.lineTo(ax.X(151), ax.Y(yC)); g.moveTo(ax.X(120), ax.Y(yB)); g.lineTo(ax.X(151), ax.Y(yC)); g.lineTo(ax.X(160), ax.Y(9)); g.stroke(); g.setLineDash([5, 4]); g.lineWidth = 1.3; g.beginPath(); g.moveTo(ax.X(115), ax.Y(yb)); g.lineTo(ax.X(151), ax.Y(yC)); g.stroke(); g.setLineDash([]);
+      [['O 95.5 ℃', 95.5, yO], ['B 120 ℃', 120, yB], ['b 115 ℃', 115, yb], ['C 151 ℃, 130.5 MPa', 151, yC]].forEach(([l, t, y]) => { dot(g, ax.X(t), ax.Y(y), 5, C.ink); txt(g, l, ax.X(t) + 6, ax.Y(y) + 4, C.ink, 11.5, 'left', 'top', 700); });
+      txt(g, '正交硫', ax.X(80), ax.Y(5), '#1C7ED6', 15, 'center', 'middle', 700); txt(g, '单斜硫', ax.X(128), ax.Y(5.2), '#E67700', 13, 'center', 'middle', 700); txt(g, '液态硫', ax.X(162), ax.Y(4), C.c2, 15, 'center', 'middle', 700); txt(g, '硫蒸气', ax.X(150), ax.Y(-1), C.ink, 15, 'center', 'middle', 700); }
+  },
+  drawB(o) {
+    const g = o.g, W = o.w, H = o.h; $('bTitle').textContent = P.md13 ? '硫相图中的点、线、区' : '人造金刚石要点';
+    const t = P.md13 ? ['4 个相区:P = 1,F = 2', '6 条两相线 AO、OB、BE、OC、BC、CD:F = 1', '三相点 O、B、C:F = 0', 'b:介稳三相点(正交硫的亚稳熔点)'] : ['稳定金刚石区:高压', '高温加快转变', '金属催化剂(Co)大大加速', '常压下金刚石为介稳相'];
+    t.forEach((s, i) => txt(g, `${i + 1}. ${s}`, 12, H * (0.15 + i * 0.22), C.ink, 13, 'left', 'middle', 700));
+  }
+});
+/* ================= 框架 ================= */
+let cur = 0;
+$('tabs').innerHTML = STEPS.map((s, i) => `<button class="tab" data-s="${i}" aria-pressed="${i === 0}">${s.tab[0]}<small>${s.tab[1]}</small></button>`).join('');
+$('tabs').addEventListener('click', e => { const b = e.target.closest('[data-s]'); if (b) setStep(+b.dataset.s); });
+function setStep(i) {
+  cur = i; const s = STEPS[i];
+  document.querySelectorAll('.tab').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.s === i)));
+  $('aTitle').textContent = s.aT; $('aSub').textContent = s.aS; $('bTitle').textContent = s.bT; $('bSub').textContent = s.bS;
+  if (typeof refreshLesson === 'function') refreshLesson(); else $('lesson').innerHTML = s.lesson(); if (typeof buildOps === 'function') buildOps(); if (s.enter) s.enter.call(s);
+  $('ctl').innerHTML = (s.ctl || []).map(([k, l, mn, mx, st]) => `<div class="field"><label for="c_${k}">${l}</label><output id="o_${k}"></output><input id="c_${k}" data-k="${k}" type="range" min="${mn}" max="${mx}" step="${st}"></div>`).join('');
+  $('btns').innerHTML = (s.btn || []).map(([l], j) => `<button class="btn" data-b="${j}">${l}</button>`).join('');
+  $('read').hidden = true;
+  syncCtl();
+}
+$('ctl').addEventListener('input', e => { const k = e.target.dataset.k; if (!k) return; P[k] = +e.target.value; if (k === 'a' || k === 'xi') getJ(); P.wanAuto = false; P.siAuto = false; if (k === 'pathS') P.playing = false; syncCtl(); });
+$('btns').addEventListener('click', e => { const b = e.target.closest('[data-b]'); if (!b) return; STEPS[cur].btn[+b.dataset.b][1](); });
+function syncCtl(quiet) { (STEPS[cur].ctl || []).forEach(([k, , , , , f]) => { const el = $('c_' + k); if (!el) return; if (!quiet || document.activeElement !== el) el.value = P[k]; $('o_' + k).textContent = f(P[k]); }); }
+$('cvA').addEventListener('click', e => { const s = STEPS[cur]; if (!s.click) return; const r = e.currentTarget.getBoundingClientRect(); s.click.call(s, e.clientX - r.left, e.clientY - r.top); });
+
+{ const c = $('cvA'); let dn = false;
+  const at = e => { const r = c.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  c.addEventListener('pointerdown', e => { const s = STEPS[cur]; if (!s.drag) return; dn = true; c.setPointerCapture(e.pointerId); s.drag.call(s, ...at(e)); });
+  c.addEventListener('pointermove', e => { const s = STEPS[cur]; c.style.cursor = s.drag ? 'crosshair' : 'default'; if (dn && s.drag) s.drag.call(s, ...at(e)); });
+  c.addEventListener('pointerup', () => dn = false); c.addEventListener('pointercancel', () => dn = false); }
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now; P.t += dt;
+  const s = STEPS[cur]; if (s.tick) s.tick.call(s, dt);
+  if (cvs.cvA.w) s.drawA.call(s, begin('cvA')); if (cvs.cvB.w) s.drawB.call(s, begin('cvB'));
+  requestAnimationFrame(frame);
+}
+const themeRefresh = () => readColors();
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', themeRefresh);
+new MutationObserver(themeRefresh).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+readColors(); setStep(0); requestAnimationFrame(frame);
+
+var refreshLesson = function () { $('lesson').innerHTML = STEPS[cur].lesson(); };
+$('ctl').addEventListener('input', e => { refreshLesson(); const k = e.target.dataset.k; if (k === 'cm3' || k === 'x3') reset3(); if (k === 'md10') P.sp10 = 0; if (k === 'md11') P.c11 = 0; });
+window.sim = { P, STEPS, setStep, reset3, Q5, CL3 };
+})();
+</script>
+
+</body>
+</html>
