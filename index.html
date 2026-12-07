@@ -230,7 +230,7 @@ function curve(g, fn, a, b, X, Y, col, lw = 2, dash = [], n = 300) { g.strokeSty
 
 const P = { t: 0, ex1: 0, cx1: 0, wT: 25, wP: 5.006, Cr: 1, Pr: 1, nr: 2, cm3: 1, x3: 0.3, dta4: 0, md4: 0, sh5: 0, Tm6: 0, md6: 0, uT: 1.1, ulp: 3, ty8: 0, dP8: 100, ty9: 0, md10: 0, sp10: 0, md11: 0, md12: 0, md13: 0 };
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t, ease = x => x * x * (3 - 2 * x);
-function hexRGB(s) { if (s.startsWith('#')) { const h = s.slice(1); return [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16)); } const m = s.match(/\d+/g); return m ? m.slice(0, 3).map(Number) : [128, 128, 128]; }
+function hexRGB(s) { if (s.startsWith('#')) { let h = s.slice(1); if (h.length === 3) h = h.split('').map(c => c + c).join(''); return [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16)); } const m = s.match(/\d+/g); return m ? m.slice(0, 3).map(Number) : [128, 128, 128]; }
 function sphere(g, x, y, r, col, alpha = 1, label, ls) { const [R, G, B] = hexRGB(col), gr = g.createRadialGradient(x - r * 0.35, y - r * 0.35, r * 0.1, x, y, r); gr.addColorStop(0, `rgba(${Math.min(255, R + 110)},${Math.min(255, G + 110)},${Math.min(255, B + 110)},${alpha})`); gr.addColorStop(1, `rgba(${R * 0.6 | 0},${G * 0.6 | 0},${B * 0.6 | 0},${alpha})`); g.fillStyle = gr; g.beginPath(); g.arc(x, y, Math.max(1, r), 0, TAU); g.fill(); if (label) txt(g, label, x, y, '#fff', ls || Math.max(9, r * 0.75), 'center', 'middle', 700); }
 function hline(g, ax, y, col, dash) { g.strokeStyle = col; g.lineWidth = 1.4; if (dash) g.setLineDash(dash); g.beginPath(); g.moveTo(ax.L, ax.Y(y)); g.lineTo(ax.L + ax.pw, ax.Y(y)); g.stroke(); g.setLineDash([]); }
 function vline(g, ax, x, col, dash) { g.strokeStyle = col; g.lineWidth = 1.4; if (dash) g.setLineDash(dash); g.beginPath(); g.moveTo(ax.X(x), ax.T); g.lineTo(ax.X(x), ax.T + ax.ph); g.stroke(); g.setLineDash([]); }
@@ -746,6 +746,60 @@ var refreshLesson = function () { $('lesson').innerHTML = STEPS[cur].lesson(); }
 $('ctl').addEventListener('input', e => { refreshLesson(); const k = e.target.dataset.k; if (k === 'cm3' || k === 'x3') reset3(); if (k === 'md10') P.sp10 = 0; if (k === 'md11') P.c11 = 0; });
 window.sim = { P, STEPS, setStep, reset3, Q5, CL3 };
 })();
+</script>
+<script id="mathrender">
+/* 数学公式自动渲染(纯前端,无需联网):把页面文字里的纯文本公式排成分式/根号/上下标。
+   只处理 DOM 文字,不碰 <canvas>。规则:
+   ∂C/∂x、d²C/dx²、dσ/dε → 上下叠放的分式;(分子)/(分母) → 分式;√(…)、√x → 根号线;
+   x_s、T_{ab} → 下标;x^2、10^(−3)、10^{28.9} → 上标。*/
+(function () {
+  if (window.__mathRender) return; window.__mathRender = true;
+  var st = document.createElement('style');
+  st.textContent = '.mfr{display:inline-block;vertical-align:middle;text-align:center;margin:0 .15em;line-height:1.15}' +
+    '.mfr>.mn{display:block;padding:0 .2em;border-bottom:1px solid currentColor}' +
+    '.mfr>.md{display:block;padding:0 .2em}' +
+    '.mrad{white-space:nowrap}.mrad>.mrb{border-top:1px solid currentColor;padding:0 .12em;margin-left:.03em}' +
+    '.mfr,.mrad{font-size:.98em}sub.ms,sup.ms{font-size:.72em;line-height:0}';
+  document.head.appendChild(st);
+  var TOK = '[A-Za-z0-9α-ωΑ-Ω′″*₀-₉⁰-⁹.∞]';
+  var reFast = /[_^√]|[∂]|\)\/\(|\bd[²³]?[A-Za-zα-ω]/;
+  function esc(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+  function conv(s) {
+    // 1. 偏/全导数分式
+    s = s.replace(new RegExp('(?<![A-Za-z0-9α-ωΑ-Ω_])((?:∂|d)[²³]?(?:[A-Za-zα-ωΑ-Ω][A-Za-z0-9α-ω₀-₉]{0,2})?)\\/((?:∂|d)[A-Za-zα-ωΑ-Ω][A-Za-z0-9α-ω₀-₉]{0,2}[²³]?)(?![A-Za-z0-9α-ω])', 'g'),
+      function (m, a, b) { return '<span class="mfr"><span class="mn">' + a + '</span><span class="md">' + b + '</span></span>'; });
+    // 2. (分子)/(分母),括号内不含括号
+    s = s.replace(/\(([^()<>]{1,40})\)\/\(([^()<>]{1,40})\)/g,
+      function (m, a, b) { return '<span class="mfr"><span class="mn">' + a + '</span><span class="md">' + b + '</span></span>'; });
+    // 3. 根号 √(…) 允许一层嵌套括号;√x 取紧跟的变量记号
+    s = s.replace(/√\(((?:[^()<>]|\([^()<>]*\))*)\)/g, function (m, a) { return '<span class="mrad">√<span class="mrb">' + a + '</span></span>'; });
+    s = s.replace(new RegExp('√(' + TOK + '+(?:_\\{[^}]*\\}|_' + TOK + '+|_[\\u4e00-\\u9fff])?(?:\\^\\{[^}]*\\}|[²³])?)', 'g'), function (m, a) { return '<span class="mrad">√<span class="mrb">' + a + '</span></span>'; });
+    // 4. 上标
+    s = s.replace(/\^\{([^}]*)\}|\^\(((?:[^()]|\([^()]*\))*)\)|\^([−+-]?[0-9A-Za-zα-ω.½¼¾∞]+)/g, function (m, a, b, c) { return '<sup class="ms">' + (a || b || c) + '</sup>'; });
+    // 5. 下标
+    s = s.replace(new RegExp('_\\{([^}]*)\\}|_(' + TOK + '+|[\\u4e00-\\u9fff])', 'g'), function (m, a, b) { return '<sub class="ms">' + (a || b) + '</sub>'; });
+    return s;
+  }
+  var SKIP = { SCRIPT: 1, STYLE: 1, CANVAS: 1, TEXTAREA: 1, INPUT: 1, SELECT: 1, TITLE: 1, OPTION: 1 };
+  function walk(n) {
+    if (n.nodeType === 3) {
+      var t = n.nodeValue; if (!reFast.test(t)) return;
+      var h = conv(esc(t)); if (h === esc(t)) return;
+      var sp = document.createElement('span'); sp.className = 'mtx'; sp.innerHTML = h;
+      n.parentNode.replaceChild(sp, n); return;
+    }
+    if (n.nodeType !== 1 || SKIP[n.tagName]) return;
+    for (var c = n.firstChild; c;) { var nx = c.nextSibling; walk(c); c = nx; }
+  }
+  var busy = false, obs;
+  function run() { if (busy) return; busy = true; if (obs) obs.disconnect(); try { walk(document.body); } catch (e) { console.warn('mathrender', e); } finally { if (obs) obs.observe(document.body, { childList: true, subtree: true, characterData: true }); busy = false; } }
+  var tm = 0; function later() { clearTimeout(tm); tm = setTimeout(run, 30); }
+  obs = new MutationObserver(later);
+  function start() { run(); obs.observe(document.body, { childList: true, subtree: true, characterData: true }); }
+  window.__mathRun = run;
+  if (document.body) start(); else document.addEventListener('DOMContentLoaded', start);
+})();
+
 </script>
 
 </body>
